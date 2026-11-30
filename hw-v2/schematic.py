@@ -165,7 +165,7 @@ def main(pcb):
     with open(sch, "w") as f:
         f.write(f'(kicad_sch (version 20250114) (generator "pi-ups-v2-schematic.py") (generator_version "9.0")\n'
                 f' (uuid "{root}") (paper "A2")\n'
-                f' (title_block (title "Pi UPS {stem}") (rev "0.1") (comment 1 "Generated from {stem}.kicad_pcb by hw/schematic.py - do not edit"))\n'
+                f' (title_block (title "Pi UPS {stem}") (rev "0.1") (comment 1 "Generated from {stem}.kicad_pcb by hw-v2/schematic.py - do not edit"))\n'
                 f' (lib_symbols\n' + "\n".join(v[0] for v in libs.values()) + ")\n"
                 + "\n".join(out) + "\n" + "\n".join(items) +
                 '\n (sheet_instances (path "/" (page "1")))\n (embedded_fonts no)\n)\n')

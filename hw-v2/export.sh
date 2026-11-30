@@ -11,7 +11,7 @@ rm -f "$n-drc.rpt"
 kicad-cli sch erc --severity-error --exit-code-violations -o "$n-erc.rpt" "$n.kicad_sch" >/dev/null 2>&1 || { echo "ERC failed: $n-erc.rpt"; exit 1; }
 rm -f "$n-erc.rpt"
 kicad-cli sch export pdf -o "$n-schematic.pdf" "$n.kicad_sch" >/dev/null 2>&1
-mkdir -p gerbers
+rm -rf gerbers; mkdir -p gerbers
 kicad-cli pcb export gerbers -o gerbers/ "$n.kicad_pcb" >/dev/null
 kicad-cli pcb export drill -o gerbers/ "$n.kicad_pcb" >/dev/null
 kicad-cli pcb export pos --format csv --units mm -o "$n-pos.csv" "$n.kicad_pcb" >/dev/null

@@ -17,7 +17,7 @@ SRC := board.c bq25798.c \
 	../src/main.c ../src/usb_descriptors.c ../src/telemetry.c ../src/power_mgr.c ../src/cli.c \
 	$(CMSIS_G0)/Source/Templates/gcc/startup_stm32g0b1xx.s \
 	$(TINYUSB)/src/tusb.c $(TINYUSB)/src/common/tusb_fifo.c \
-	$(TINYUSB)/src/device/usbd.c $(TINYUSB)/src/device/usbd_control.c \
+	$(TINYUSB)/src/device/usbd.c \
 	$(TINYUSB)/src/class/cdc/cdc_device.c $(TINYUSB)/src/class/hid/hid_device.c \
 	$(TINYUSB)/src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c \
 	$(TINYUSB)/src/portable/st/stm32_fsdev/fsdev_common.c

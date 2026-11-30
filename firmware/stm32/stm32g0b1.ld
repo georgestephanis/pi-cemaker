@@ -8,11 +8,18 @@ _estack = ORIGIN(RAM) + LENGTH(RAM);
 SECTIONS {
   .isr_vector : { KEEP(*(.isr_vector)) } > FLASH
   .text : {
-    *(.text*) *(.rodata*)
+    *(.text*)
+    *(.rodata*)
     . = ALIGN(4);
-    PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array*)) PROVIDE_HIDDEN(__preinit_array_end = .);
-    PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*)) *(.init_array*)) PROVIDE_HIDDEN(__init_array_end = .);
-    KEEP(*(.init)) KEEP(*(.fini))
+    PROVIDE_HIDDEN(__preinit_array_start = .);
+    KEEP(*(.preinit_array*))
+    PROVIDE_HIDDEN(__preinit_array_end = .);
+    PROVIDE_HIDDEN(__init_array_start = .);
+    KEEP(*(SORT(.init_array.*)))
+    KEEP(*(.init_array*))
+    PROVIDE_HIDDEN(__init_array_end = .);
+    KEEP(*(.init))
+    KEEP(*(.fini))
     . = ALIGN(4);
   } > FLASH
   .ARM.exidx : { *(.ARM.exidx*) } > FLASH

@@ -18,7 +18,7 @@ extern "C" {
 #define PIN_LED_FAULT           BOARD_PIN(1, 2)  // PB2 red
 #define PIN_USER_BTN            BOARD_PIN(1, 10) // PB10 SW1 to GND, internal pull-up
 #else
-#define PIN_5V_EN               15 // Controls TPS565208 / 5V Buck-Boost Enable (HIGH = ON, LOW = CUT)
+#define PIN_5V_EN               15 // Controls TPS565208 5V buck enable (HIGH = ON, LOW = CUT)
 #define PIN_PWR_BTN             14 // Open-drain gate to Raspberry Pi 5 PWR_BTN header
 #define PIN_LED_PWR             16 // Green: Power indicator
 #define PIN_LED_BAT             17 // Amber/Blue: Battery charging / discharging indicator

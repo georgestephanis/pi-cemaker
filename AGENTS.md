@@ -99,4 +99,4 @@ CI (`.github/workflows/firmware.yml`) runs the host tests and the STM32 build. T
 
 ## 7. References
 
-USB-IF HID Usage Tables for Power Devices (pdcv10.pdf), Raspberry Pi docs on Pi 5 power/USB PD and OTG, MP2762A and HUSB238 datasheets, TinyUSB `hid_device.c`. Project docs: `docs/README.md`, `hardware/POC_MODULAR.md`.
+USB-IF HID Usage Tables for Power Devices (pdcv10.pdf), Raspberry Pi docs on Pi 5 power/USB PD and OTG, MP2762A and HUSB238 datasheets, TinyUSB `hid_device.c`. Project docs: `README.md`, `hardware/POC_MODULAR.md`.

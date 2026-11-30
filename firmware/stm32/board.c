@@ -101,6 +101,7 @@ void board_init(void) {
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN;
     // PD1/PD3 (UCPD2 DBCC) float, so drop UCPD2's dead-battery Rd off J2's CC pins. UCPD1 keeps its Rd for J1.
     RCC->APBENR2 |= RCC_APBENR2_SYSCFGEN;
+    (void)RCC->APBENR2;  // read back: covers the clock-enable delay
     SYSCFG->CFGR1 |= SYSCFG_CFGR1_UCPD2_STROBE;
 
     // 5V_EN: R pull-up holds the rail on through reset. Latch high before the driver turns on.
@@ -120,6 +121,7 @@ void board_init(void) {
 
     // USB: PA11/PA12 stay analog. ponytail: no SYSCFG remap, PA11/PA12 are the pins' default function.
     RCC->APBENR1 |= RCC_APBENR1_USBEN | RCC_APBENR1_CRSEN | RCC_APBENR1_PWREN;
+    (void)RCC->APBENR1;
     PWR->CR2 |= PWR_CR2_USV;
     CRS->CR |= CRS_CR_AUTOTRIMEN | CRS_CR_CEN;  // CRS resets to SOF sync
     NVIC_EnableIRQ(USB_UCPD1_2_IRQn);

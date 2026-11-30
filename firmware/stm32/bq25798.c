@@ -17,8 +17,13 @@ void bq25798_init(void) {
 }
 
 void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
-    uint8_t st[5], adc[18];  // REG1B..1F status, REG31..42 IBUS IBAT VBUS VAC1 VAC2 VBAT VSYS TS TDIE
+    uint8_t st[5], adc[18], ctl;  // REG1B..1F status, REG31..42 IBUS IBAT VBUS VAC1 VAC2 VBAT VSYS TS TDIE
+    if (!board_i2c_read(BQ, 0x2E, &ctl, 1)) return;
+    if (!(ctl & 0x80)) { bq25798_init(); return; }  // charger missed init at boot, or reset itself
     if (!board_i2c_read(BQ, 0x1B, st, sizeof st) || !board_i2c_read(BQ, 0x31, adc, sizeof adc)) return;
+    // A full 15-bit ADC pass takes ~250 ms and VBAT reads 0 until then. Seeding the gauge from that would latch 0 %.
+    // ponytail: a 2S pack under 5 V (missing or dead) also lands here, so telemetry keeps its boot defaults.
+    if (be16(adc + 10) < 5000) return;
 
     t->v_bus_in_mv    = be16(adc + 4);
     t->v_bat_mv       = be16(adc + 10);

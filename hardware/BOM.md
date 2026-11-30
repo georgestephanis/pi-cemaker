@@ -1,5 +1,7 @@
 # 📋 Pi-cemaker Bill of Materials (BOM)
 
+> **Superseded:** this is an early concept (MP2762A, TPS55289, ADC dividers). The boards that are built are [`hw/`](../hw/DESIGN.md) (RP2040, BQ25798) and [`hw-v2/`](../hw-v2/DESIGN.md) (STM32G0B1).
+
 This document lists the components, footprints, manufacturer part numbers (MPNs), and sourcing information for **Pi-cemaker**.
 
 > [!CAUTION]

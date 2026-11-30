@@ -1,5 +1,7 @@
 # 🏗️ Pi-cemaker System Architecture
 
+> **Superseded:** this is an early concept (MP2762A, TPS55289, ADC dividers). The boards that are built are [`hw/`](../hw/DESIGN.md) (RP2040, BQ25798) and [`hw-v2/`](../hw-v2/DESIGN.md) (STM32G0B1).
+
 This document specifies the electrical architecture, power domains, switchover dynamics, and communication interfaces for **Pi-cemaker**.
 
 > [!CAUTION]

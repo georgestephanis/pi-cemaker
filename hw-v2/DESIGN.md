@@ -28,7 +28,6 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 | Rp 10k on J2 (Type-C 3 A) | UCPD2 source, VCONN FETs Q2/Q3 | A real 5 V / 5 A PDO, so `usb_max_current_enable` hacks aren't needed. Needs a 5 A e-marked cable. |
 | RP2040 + W25Q16 + 12 MHz crystal + BOOTSEL | STM32G0B1CBT6 (LQFP-48) | Flash on chip. Crystal-less USB (HSI48 + CRS). An empty part boots ST's USB DFU ROM **(verify AN2606)**, so no button is needed. |
 | 27 Ω USB series resistors | none | The STM32 FS PHY has them inside **(verify)**. |
-| R11 100k | R11 10k | STM32 pins reset as Hi-Z with no pull, so 10k holds EN firmly high (fail-on). |
 | — | J6 expansion header, TP1–TP9 | UART, I2C and spare GPIO on J6. Test pads on VBUS, SYS, BAT, +5V and +3V3, and SWD pads (GND, SWDIO, SWCLK, NRST). |
 
 ## Dead battery
@@ -36,8 +35,8 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 With a flat pack, the MCU is unpowered, so UCPD1 can't present Rd and a Type-C source won't turn on
 VBUS. To avoid that, UCPD1_DBCC1/DBCC2 (PA9/PA10) are tied to CC1/CC2. That gives the dead-battery
 Rd in hardware **(verify the pairing and behaviour in RM0444)**. The source then gives 5 V, and the
-BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up, the LDO starts the MCU, and firmware clears
-the dead-battery strobe and negotiates 12 V.
+BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up and the LDO starts the MCU. Planned: firmware then
+clears the dead-battery strobe and negotiates 12 V (no UCPD sink policy yet).
 
 ## The 5 A path to a Pi 5
 

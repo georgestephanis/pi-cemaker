@@ -130,7 +130,7 @@ two("cb", "C14", "22u 10V", UX + 9, UY - 6.5, 90, "+5V", "GND")
 two("cb", "C15", "22u 10V", UX + 11.5, UY - 6.5, 90, "+5V", "GND")
 two("r", "R9", "57k6", UX + 4, UY + 0.5, 0, "+5V", "FB")
 two("r", "R10", "10k", UX + 4, UY + 2.1, 0, "FB", "GND")
-two("r", "R11", "100k", UX + 4, UY + 3.7, 0, "+3V3", "5V_EN")   # fail-on: rail is on unless GP15 drives low
+two("r", "R11", "10k", UX + 4, UY + 3.7, 0, "+3V3", "5V_EN")   # fail-on: 10k beats the RP2040 reset pull-down (~50k)
 
 # ---------------------------------------------------------------- 3V3 LDO (always on, from SYS)
 place("Package_TO_SOT_SMD", "U7", "MCP1703A-3302", 44, 37, 0, {"1": "GND", "2": "+3V3", "3": "SYS"}, "SOT-23")

@@ -30,3 +30,7 @@ __pycache__/
 .venv/
 venv/
 conversation-log.jsonl
+
+# hw/export.sh outputs that are rebuilt, not reviewed
+hw/gerbers/
+hw/*.rpt

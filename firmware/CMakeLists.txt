@@ -68,6 +68,10 @@ if(NOT TARGET pico_stdlib)
         HOST_TEST=1
     )
 
+    # Gauge math (include/gauge.h, header-only)
+    add_executable(test_gauge tests/test_gauge.c)
+    target_include_directories(test_gauge PRIVATE ${CMAKE_CURRENT_LIST_DIR}/include)
+
     # Host interactive CLI runner
     add_executable(pi_cemaker_cli
         tests/sim_cli_runner.c

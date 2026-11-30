@@ -1,0 +1,554 @@
+"""Generate the Pi-cemaker UPS PCB. Run with KiCad's bundled python:
+  /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 hw/build.py
+Adapted from power-monitor/hw/build.py. The PCB is the source of truth: nets are assigned here and
+schematic.py derives the schematic from it. See DESIGN.md for the circuit.
+"""
+import heapq, math, os, re
+import numpy as np
+import pcbnew as K
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIB = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/"
+mm = K.FromMM
+def V(x, y): return K.VECTOR2I(mm(x), mm(y))
+def xy(p): return (K.ToMM(p.x), K.ToMM(p.y))
+
+W, H = 100.0, 58.0
+SIG_W, CLEAR = 0.15, 0.15      # 0.4 mm-pitch QFNs (BQ25798, RP2040) need fine signals; JLC min is 0.127/0.127
+FP = {
+    "r":    ("Resistor_SMD", "R_0603_1608Metric"),
+    "c":    ("Capacitor_SMD", "C_0603_1608Metric"),
+    "cb":   ("Capacitor_SMD", "C_0805_2012Metric"),
+    "led":  ("LED_SMD", "LED_0603_1608Metric"),
+    "l":    ("Inductor_SMD", "L_Bourns_SRP7028A_7.3x6.6mm"),
+    "usbc": ("Connector_USB", "USB_C_Receptacle_HRO_TYPE-C-31-M-12"),
+    "sw":   ("Button_Switch_SMD", "SW_SPST_TL3342"),
+    "bat":  ("Battery", "BatteryHolder_Keystone_1042_1x18650"),
+}
+
+b = K.BOARD()
+b.SetCopperLayerCount(2)
+ds = b.GetDesignSettings()
+nc = ds.m_NetSettings.GetDefaultNetclass()
+nc.SetClearance(mm(CLEAR)); nc.SetTrackWidth(mm(SIG_W)); nc.SetViaDiameter(mm(0.6)); nc.SetViaDrill(mm(0.3))
+
+nets = {}
+def net(name):
+    if name not in nets:
+        n = K.NETINFO_ITEM(b, name); b.Add(n); nets[name] = n
+    return nets[name]
+
+def place(key, ref, value, x, y, rot=0, pads=None, name=None):
+    lib, nm = (key, name) if name else FP[key]
+    fp = K.FootprintLoad(LIB + lib + ".pretty", nm)
+    fp.SetReference(ref); fp.SetValue(value)
+    fp.SetPosition(V(x, y)); fp.SetOrientationDegrees(rot)
+    fp.Value().SetVisible(False)
+    b.Add(fp)
+    for num, n in (pads or {}).items():
+        for p in fp.Pads():
+            if p.GetNumber() == num: p.SetNet(net(n))
+    return fp
+
+def two(key, ref, value, x, y, rot, n1, n2):   # 2-pad part: pad 1 is -x at rot 0
+    return place(key, ref, value, x, y, rot, {"1": n1, "2": n2})
+
+def pad(fp, num): return [p for p in fp.Pads() if p.GetNumber() == num][0]
+
+COPPER = []   # every track/via this script adds, so a routing pass can be ripped up
+
+def track(pts, netname, layer=K.F_Cu, w=SIG_W):
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        if (x1, y1) == (x2, y2): continue
+        t = K.PCB_TRACK(b); t.SetStart(V(x1, y1)); t.SetEnd(V(x2, y2))
+        t.SetWidth(mm(w)); t.SetLayer(layer); t.SetNet(net(netname)); b.Add(t); COPPER.append(t)
+
+def via(x, y, netname):
+    v = K.PCB_VIA(b); v.SetPosition(V(x, y)); v.SetDrill(mm(0.3)); v.SetWidth(mm(0.6))
+    v.SetNet(net(netname)); b.Add(v); COPPER.append(v)
+
+def silk(text, x, y, size=1.0, rot=0):
+    t = K.PCB_TEXT(b); t.SetText(text); t.SetPosition(V(x, y)); t.SetLayer(K.F_SilkS)
+    t.SetTextSize(V(size, size)); t.SetTextThickness(mm(size * 0.15)); t.SetTextAngleDegrees(rot)
+    b.Add(t)
+
+# ---------------------------------------------------------------- outline
+for (x1, y1), (x2, y2) in [((0, 0), (W, 0)), ((W, 0), (W, H)), ((W, H), (0, H)), ((0, H), (0, 0))]:
+    s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_SEGMENT); s.SetStart(V(x1, y1)); s.SetEnd(V(x2, y2))
+    s.SetLayer(K.Edge_Cuts); s.SetWidth(mm(0.1)); b.Add(s)
+
+# ---------------------------------------------------------------- input: J1 USB-C -> HUSB238 PD sink
+USB_PWR = {"A4": "VBUS", "A9": "VBUS", "B4": "VBUS", "B9": "VBUS"}
+USB_GND = {k: "GND" for k in ("A1", "A12", "B1", "B12", "SH")}
+place("usbc", "J1", "USB-C in", 4.2, 22, -90, {**USB_PWR, **USB_GND, "A5": "CC1", "B5": "CC2"})   # mouth on the left edge
+# ponytail: J1 D+/D- left open. They only feed BQ25798 BC1.2 detection for legacy 5 V chargers, and
+# interleaved A6/A7/B6/B7 at 0.5 mm pitch can't be crossed on 2 layers here. HUSB238 reads Type-C current.
+place("Package_DFN_QFN", "U1", "HUSB238", 15, 31, 0,
+      {"1": "VBUS", "4": "CC1", "5": "CC2", "6": "SDA", "7": "SCL", "8": "VSET", "9": "ISET", "11": "GND"},
+      "WDFN-10-1EP_3x3mm_P0.5mm_EP1.8x2.5mm")
+two("c", "C1", "1u 25V", 11, 27.5, 0, "VBUS", "GND")
+two("r", "R1", "VSET 12V", 19.1, 31.6, 270, "VSET", "GND")     # ponytail: values from the HUSB238 table (verify)
+two("r", "R2", "ISET 3A", 17.95, 28.2, 90, "ISET", "GND")   # upright: clears the BT2 locating hole at (21.4, 28.5)
+# R1 upright too, so U1 SCL (pin 7) runs out between its pads instead of into them.
+
+# ---------------------------------------------------------------- charger: BQ25798
+BX, BY = 30.0, 20.0
+BAT_X, BAT_Y1, BAT_Y2 = 49.0, 13.5, 36.5     # holder centres (back side); x dodges front parts with the locating holes
+J4_X, J4_Y = 14.0, 52.5    # below the holders: its pins must not land under them
+place("Package_DFN_QFN", "U2", "BQ25798", BX, BY, 0,
+      {"2": "VBUS", "3": "VBUS", "4": "BTST1", "5": "REGN", "8": "VBUS", "9": "VBUS",
+       "10": "GND", "11": "GND", "13": "CE", "14": "SCL", "15": "SDA", "16": "TS", "17": "ILIM", "18": "BAT",
+       "19": "BTST2", "20": "PROG", "21": "CHG_INT", "22": "BAT", "23": "BAT", "25": "SYS", "26": "SW2",
+       "27": "GND", "28": "SW1", "29": "PMID"},
+      "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm")   # STAT, QON, SDRV open: no LED, no ship FET
+two("l", "L1", "1u", BX, BY - 11.7, 0, "SW1", "SW2")
+two("cb", "C2", "10u 25V", BX - 7.8, BY - 1.95, 90, "VBUS", "GND")
+two("cb", "C3", "10u 25V", BX - 5.85, BY - 5.85, 0, "PMID", "GND")
+two("cb", "C4", "10u 25V", BX - 9.1, BY - 9.1, 90, "PMID", "GND")
+two("cb", "C5", "22u 16V", BX + 5.85, BY - 5.85, 180, "SYS", "GND")
+two("cb", "C6", "22u 16V", BX + 9.1, BY - 9.1, 90, "SYS", "GND")
+two("cb", "C7", "10u 16V", BX + 6.5, BY + 0.65, 90, "BAT", "GND")
+two("c", "C8", "4u7", BX - 5.2, BY + 1.95, 90, "REGN", "GND")
+two("c", "C9", "47n", BX - 5.2, BY - 3.25, 0, "BTST1", "SW1")
+two("c", "C10", "47n", BX + 5.2, BY - 2.6, 0, "SW2", "BTST2")
+two("r", "R3", "10k", BX - 1.3, BY + 5.85, 90, "CE", "GND")          # charge enabled; firmware can still stop it
+two("r", "R4", "PROG 2S", BX + 9.75, BY + 3.25, 0, "PROG", "GND")   # (verify): sets 2S at power-up
+two("r", "R5", "ILIM hi", BX + 9.75, BY + 5.33, 0, "REGN", "ILIM")
+two("r", "R6", "ILIM lo", BX + 9.75, BY + 7.41, 0, "ILIM", "GND")
+two("r", "R7", "5k23", BX + 9.75, BY + 9.49, 0, "REGN", "TS")
+two("r", "R8", "30k1", BX + 9.75, BY + 11.57, 0, "TS", "GND")
+
+# ---------------------------------------------------------------- 5V1 buck: TPS565208
+UX, UY = 48.0, 14.0
+place("Package_TO_SOT_SMD", "U3", "TPS565208", UX, UY, 0,
+      {"1": "GND", "2": "SW3", "3": "SYS", "4": "FB", "5": "5V_EN", "6": "BST3"}, "SOT-23-6")
+two("l", "L2", "2u2", UX + 3, UY - 8, 0, "SW3", "+5V")
+two("c", "C11", "100n", UX + 3.2, UY - 2.6, 0, "SW3", "BST3")
+two("cb", "C12", "10u 25V", UX - 4, UY + 0.5, 90, "SYS", "GND")
+two("cb", "C13", "10u 25V", UX - 6.5, UY + 0.5, 90, "SYS", "GND")
+two("cb", "C14", "22u 10V", UX + 9, UY - 6.5, 90, "+5V", "GND")
+two("cb", "C15", "22u 10V", UX + 11.5, UY - 6.5, 90, "+5V", "GND")
+two("r", "R9", "57k6", UX + 4, UY + 0.5, 0, "+5V", "FB")
+two("r", "R10", "10k", UX + 4, UY + 2.1, 0, "FB", "GND")
+two("r", "R11", "100k", UX + 4, UY + 3.7, 0, "+3V3", "5V_EN")   # fail-on: rail is on unless GP15 drives low
+
+# ---------------------------------------------------------------- 3V3 LDO (always on, from SYS)
+place("Package_TO_SOT_SMD", "U7", "MCP1703A-3302", 44, 37, 0, {"1": "GND", "2": "+3V3", "3": "SYS"}, "SOT-23")
+two("c", "C25", "1u 25V", 40.5, 37, 90, "SYS", "GND")
+two("c", "C26", "1u", 47.5, 37, 90, "+3V3", "GND")
+
+# ---------------------------------------------------------------- output: J2 USB-C to the Pi
+j2 = place("usbc", "J2", "USB-C to Pi", W - 4.2, 22, 90, {"A4": "+5V", "A9": "+5V", "B4": "+5V", "B9": "+5V", **USB_GND,
+      "A5": "CC1_OUT", "B5": "CC2_OUT", "A6": "DP_OUT", "B6": "DP_OUT", "A7": "DM_OUT", "B7": "DM_OUT"})
+for p in j2.Pads():   # shell lugs sit on the board edge, where one thermal spoke is all that fits: tie them solid
+    if p.GetNumber() == "SH": p.SetLocalZoneConnection(K.ZONE_CONNECTION_FULL)
+two("r", "R12", "10k", 86, 15, 0, "+5V", "CC1_OUT")      # Rp 10k to 5 V = Type-C Current @ 3 A
+two("r", "R13", "10k", 86, 31, 0, "+5V", "CC2_OUT")
+place("Package_TO_SOT_SMD", "U5", "USBLC6-2SC6", 86, 22, 0,
+      {"1": "DP_OUT", "6": "DP_OUT", "3": "DM_OUT", "4": "DM_OUT", "2": "GND", "5": "+5V"}, "SOT-23-6")
+two("r", "R14", "27R", 80.5, 21.2, 0, "USB_DP", "DP_OUT")
+two("r", "R15", "27R", 80.5, 22.8, 0, "USB_DM", "DM_OUT")
+
+# ---------------------------------------------------------------- RP2040 + flash + crystal
+MX, MY = 66.0, 28.0
+rp = {"1": "+3V3", "10": "+3V3", "22": "+3V3", "33": "+3V3", "42": "+3V3", "49": "+3V3", "43": "+3V3", "44": "+3V3",
+      "48": "+3V3", "45": "+1V1", "23": "+1V1", "50": "+1V1", "57": "GND", "19": "GND", "20": "XIN", "21": "XOUT",
+      "46": "USB_DM", "47": "USB_DP", "51": "QSPI_SD3", "52": "QSPI_SCLK", "53": "QSPI_SD0", "54": "QSPI_SD2",
+      "55": "QSPI_SD1", "56": "QSPI_SS", "2": "SDA", "3": "SCL", "4": "CHG_INT", "17": "PWRBTN_DRV", "18": "5V_EN",
+      "27": "LED1", "28": "LED2", "29": "LED3", "30": "BTN"}
+place("Package_DFN_QFN", "U4", "RP2040", MX, MY, 0, rp, "QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm")
+place("Package_SO", "U6", "W25Q16JVSS", 58.8, 13.6, 0, {"1": "QSPI_SS", "2": "QSPI_SD1", "3": "QSPI_SD2", "4": "GND",
+      "5": "QSPI_SD0", "6": "QSPI_SCLK", "7": "QSPI_SD3", "8": "+3V3"}, "SOIC-8_5.3x5.3mm_P1.27mm")
+two("c", "C24", "100n", 66, 12.4, 90, "+3V3", "GND")
+place("Crystal", "Y1", "12MHz", 56.4, 35.2, 0, {"1": "XIN", "3": "XOUT_X", "2": "GND", "4": "GND"}, "Crystal_SMD_3225-4Pin_3.2x2.5mm")
+two("r", "R16", "1k", 56.4, 31, 0, "XOUT_X", "XOUT")
+two("c", "C22", "15p", 52.8, 38.2, 90, "XIN", "GND")
+two("c", "C23", "15p", 60, 38.8, 90, "XOUT_X", "GND")
+for i, (x, y, r) in enumerate([(59.16, 22.96, 180), (73.8, 24.4, 90), (73.8, 31.6, 90), (66, 35.2, 0)]):
+    two("c", f"C{16 + i}", "100n", x, y, r, "+3V3", "GND")
+two("c", "C20", "1u", 59.16, 29.2, 180, "+3V3", "GND")   # off the top edge: USB D+/D- escape there
+two("c", "C21", "1u", 63, 35.2, 0, "+1V1", "GND")
+two("r", "R17", "1k", 49.2, 20.8, 90, "QSPI_SS", "BOOT")              # BOOTSEL: hold SW2, plug in
+place("sw", "SW2", "BOOTSEL", 49.2, 30.4, 90, {"1": "BOOT", "2": "GND"})
+two("r", "R18", "4k7", 36, 38, 0, "+3V3", "SDA")
+two("r", "R19", "4k7", 36, 39.6, 0, "+3V3", "SCL")
+two("r", "R20", "10k", 36, 41.2, 0, "+3V3", "CHG_INT")
+
+# ---------------------------------------------------------------- Pi power button, LEDs, user button
+place("Package_TO_SOT_SMD", "Q1", "2N7002", 88, 38, 0, {"1": "PWRBTN_DRV", "2": "GND", "3": "PI_PWR_BTN"}, "SOT-23")
+two("r", "R21", "100k", 84, 38, 90, "PWRBTN_DRV", "GND")          # gate held off while the MCU is in reset
+place("Connector_PinHeader_2.54mm", "J3", "Pi PWR_BTN", 95, 36, 0, {"1": "PI_PWR_BTN", "2": "GND"},
+      "PinHeader_1x02_P2.54mm_Vertical")
+for i, (n, colour) in enumerate([("LED1", "green"), ("LED2", "amber"), ("LED3", "red")]):
+    two("led", f"D{i + 1}", colour, 70 + 4 * i, 41, 0, "GND", f"LED{i + 1}A")   # pad 1 = K
+    two("r", f"R{22 + i}", "1k", 70 + 4 * i, 38.5, 0, f"LED{i + 1}A", n)
+place("sw", "SW1", "button", 78, 32, 90, {"1": "BTN", "2": "GND"})
+
+# ---------------------------------------------------------------- cells: fit EITHER J4 (wired 2S pack) OR BT1+BT2
+# Holders go on the back, under the electronics. Both on the same nets; fitting both puts two packs in parallel.
+def back(fp): fp.Flip(fp.GetPosition(), K.FLIP_DIRECTION_TOP_BOTTOM); return fp
+back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"}))
+back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "GND"}))
+back(place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric"))
+# J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
+# TH1 stays fitted and then reads board temperature, not the cells'.
+place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
+
+HOLES = [(3, 3), (W - 3, 3), (3, H - 3), (W - 3, H - 3)]
+for i, (x, y) in enumerate(HOLES):
+    place("MountingHole", f"H{i + 1}", "M2.5", x, y, 0, None, "MountingHole_2.7mm_M2.5")
+
+silk("Pi-cemaker UPS v0.1", 70, 53, 1.5)
+
+# Function boxes: a silk outline around each block's courtyards, labelled above its top-left corner.
+# ponytail: plain bounding rectangles, so a box can cross a neighbour's part where blocks interleave.
+FPS = {f.GetReference(): f for f in b.GetFootprints()}
+def group(label, refs, m=0.3):
+    bx = [f.GetCourtyard(K.F_CrtYd).BBox() for f in (FPS[r] for r in refs)]
+    x1, y1 = min(K.ToMM(r.GetLeft()) for r in bx) - m, min(K.ToMM(r.GetTop()) for r in bx) - m
+    x2, y2 = max(K.ToMM(r.GetRight()) for r in bx) + m, max(K.ToMM(r.GetBottom()) for r in bx) + m
+    s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_RECT); s.SetStart(V(x1, y1)); s.SetEnd(V(x2, y2))
+    s.SetLayer(K.F_SilkS); s.SetWidth(mm(0.12)); b.Add(s)
+    t = K.PCB_TEXT(b); t.SetText(label); t.SetLayer(K.F_SilkS); t.SetTextSize(V(0.7, 0.7)); t.SetTextThickness(mm(0.12))
+    t.SetHorizJustify(K.GR_TEXT_H_ALIGN_LEFT); t.SetVertJustify(K.GR_TEXT_V_ALIGN_BOTTOM)
+    t.SetPosition(V(x1, max(y1 - 0.15, 0.9))); b.Add(t)
+group("PD IN 12V", ["J1", "U1", "C1", "R1", "R2"])
+group("2S CHARGER", ["U2", "L1"] + [f"C{i}" for i in range(2, 11)] + [f"R{i}" for i in range(3, 9)])
+group("5V1 BUCK", ["U3", "L2"] + [f"C{i}" for i in range(11, 16)] + ["R9", "R10", "R11"])
+group("3V3", ["U7", "C25", "C26"])
+group("RP2040", ["U4", "Y1", "R16"] + [f"C{i}" for i in range(16, 24)])
+group("FLASH", ["U6", "C24"])
+group("BOOT", ["SW2", "R17"])
+group("I2C PULLUPS", ["R18", "R19", "R20"])
+group("TO PI", ["J2", "U5", "R12", "R13", "R14", "R15"])
+group("PI PWR BTN", ["Q1", "R21", "J3"])
+group("STATUS", ["D1", "D2", "D3", "R22", "R23", "R24", "SW1"])
+group("BATTERY: J4 OR BT1+BT2 (BACK), NEVER BOTH", ["J4"])
+t = K.PCB_TEXT(b); t.SetText("PROTECTED 18650 ONLY"); t.SetPosition(V(W / 2, 52.5)); t.SetLayer(K.B_SilkS)
+t.SetTextSize(V(1, 1)); t.SetTextThickness(mm(0.15)); t.SetMirrored(True); b.Add(t)
+
+# ---------------------------------------------------------------- maze router (from power-monitor, 0.1 mm grid)
+G = 0.1
+NX, NY = int(W / G) + 1, int(H / G) + 1
+GX, GY = np.meshgrid(np.arange(NX) * G, np.arange(NY) * G, indexing="ij")
+owner = np.zeros((2, NX, NY), np.int32)        # 0 free, >0 net code, -1 blocked
+LAYERS = (K.F_Cu, K.B_Cu)
+INFL = CLEAR + SIG_W / 2 + 0.05                 # keep-out around foreign copper for SIG_W centrelines
+PWR_W = 0.6
+POWER = {"VBUS", "PMID", "SYS", "BAT", "SW1", "SW2", "SW3", "+5V", "CELL_MID"}
+
+def stamp(li, mask, code):
+    o = owner[li]
+    o[mask & (o == 0)] = code
+    o[mask & (o != code) & (o != 0)] = -1
+
+def box(x1, y1, x2, y2):
+    i1, i2 = max(0, math.ceil(x1 / G)), min(NX, math.floor(x2 / G) + 1)
+    j1, j2 = max(0, math.ceil(y1 / G)), min(NY, math.floor(y2 / G) + 1)
+    return slice(i1, i2), slice(j1, j2)
+
+def stamp_seg(li, a, bb, half, code):
+    (x1, y1), (x2, y2) = a, bb
+    r = half + INFL
+    sl = box(min(x1, x2) - r, min(y1, y2) - r, max(x1, x2) + r, max(y1, y2) + r)
+    px, py = GX[sl], GY[sl]
+    dx, dy = x2 - x1, y2 - y1
+    L = dx * dx + dy * dy
+    t = np.clip(((px - x1) * dx + (py - y1) * dy) / L, 0, 1) if L else 0
+    d = np.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+    m = np.zeros((NX, NY), bool); m[sl] = d <= r
+    stamp(li, m, code)
+
+def pbox(p):
+    bb = p.GetBoundingBox()
+    x1, y1 = xy(bb.GetPosition()); return x1, y1, x1 + K.ToMM(bb.GetWidth()), y1 + K.ToMM(bb.GetHeight())
+
+def stamp_pad(p):
+    code = p.GetNetCode() or -1
+    x1, y1, x2, y2 = pbox(p)
+    m = np.zeros((NX, NY), bool); m[box(x1 - INFL, y1 - INFL, x2 + INFL, y2 + INFL)] = True
+    for li, L in enumerate(LAYERS):
+        if p.IsOnLayer(L) or p.GetAttribute() == K.PAD_ATTRIB_NPTH:
+            stamp(li, m, code)
+
+def pad_cells(p, s=0.0):   # grid cells inside the pad, shrunk by s so a wide track's end cap stays on the pad
+    cells = []
+    x1, y1, x2, y2 = pbox(p)
+    for i in range(int(x1 / G), int(x2 / G) + 2):
+        for j in range(int(y1 / G), int(y2 / G) + 2):
+            x, y = i * G, j * G
+            if all(p.HitTest(V(x + a, y + c)) for a, c in ((0, 0), (s, 0), (-s, 0), (0, s), (0, -s))):
+                for li, L in enumerate(LAYERS):
+                    if p.IsOnLayer(L): cells.append((li, i, j))
+    return cells
+
+ALL_PADS = [p for f in b.GetFootprints() for p in f.Pads()]
+for p in ALL_PADS: stamp_pad(p)
+edge = (GX < 0.6) | (GX > W - 0.6) | (GY < 0.6) | (GY > H - 0.6)
+for li in (0, 1): owner[li][edge] = -1
+for p in ALL_PADS:   # a pad's own copper is its net's, even where a 0.4 mm-pitch neighbour's halo overlaps it
+    if p.GetNetCode():
+        for li, i, j in pad_cells(p): owner[li, i, j] = p.GetNetCode()
+
+def fixed(pts, name, li=0, w=SIG_W):   # hand-placed copper the router must route around (or join, same net)
+    track(pts, name, LAYERS[li], w)
+    for a, z in zip(pts, pts[1:]): stamp_seg(li, a, z, w / 2, net(name).GetNetCode())
+# U2 VBUS pins 2/3 sit between BTST1 and the corner: drop them straight to B.Cu.
+fixed([(28.1, 19.0), (27.2, 19.0)], "VBUS", 0, 0.4); via(27.2, 19.0, "VBUS")
+for li in (0, 1): stamp_seg(li, (27.2, 19.0), (27.2, 19.0), 0.3, net("VBUS").GetNetCode())
+# U2 SW1/SW2 (pins 28/26, 0.45 mm pitch) to L1: narrow off the pin, then 0.6 mm. SYS (pin 25) escapes right
+# under SW2 so the wide part never sits beside a 0.45 mm-pitch neighbour.
+fixed([(29.55, 18.3), (29.55, 16.8)], "SW1", 0, 0.2); fixed([(29.55, 16.8), (28.3, 15.55), (28.3, 10.0)], "SW1", 0, PWR_W)
+fixed([(30.45, 18.3), (30.45, 17.0)], "SW2", 0, 0.2); fixed([(30.45, 17.0), (30.45, 12.0), (31.9, 10.55), (31.9, 10.0)], "SW2", 0, PWR_W)
+fixed([(30.9, 18.3), (30.9, 17.6), (31.5, 17.0)], "SYS", 0, 0.2)
+# PGND (pin 27) is walled in by SW1/SW2 and the BQ25798 has no thermal pad: drop it under the chip to the B.Cu pour.
+fixed([(30.0, 18.3), (30.0, 20.3)], "GND", 0, 0.2); fixed([(29.6, 20.3), (30.4, 20.3)], "GND", 0, 0.3)
+for x in (29.6, 30.4):
+    via(x, 20.3, "GND")
+    for li in (0, 1): stamp_seg(li, (x, 20.3), (x, 20.3), 0.3, net("GND").GetNetCode())
+# The vias end up boxed in on B.Cu, so tie them to GND pins 10/11 and on down to R3's GND pad, which the pour reaches.
+fixed([(29.6, 20.3), (29.4, 20.5), (29.4, 21.9)], "GND", 0, 0.2); fixed([(29.0, 21.9), (29.4, 21.9)], "GND", 0, 0.2)
+fixed([(29.2, 21.9), (29.2, 24.5), (28.7, 25.0)], "GND", 0, 0.2)
+# BAT pins 18 and 22 join inside the pad ring, so only one of them has to escape the crowded right side.
+fixed([(31.6, 20.8), (31.2, 20.8), (31.2, 19.2), (31.6, 19.2)], "BAT", 0, 0.2)
+# U2 right side fan-out: BTST2 (pin 19) drops to a via in the free lane of BAT pin 18 (joined above), ILIM and TS
+# angle off below it, CHG_INT/PROG/BAT keep straight lanes out to the right.
+fixed([(31.85, 21.2), (32.2, 21.2), (32.6, 21.6), (33.4, 22.4), (37.6, 26.6), (38.925, 27.41)], "ILIM");  # all the way to R6: routed, it lost every race
+# U1 I2C escapes: SCL takes the lane between R1's pads, SDA ducks under R1's GND pad.
+fixed([(16.475, 31.5), (20.5, 31.5)], "SCL"); fixed([(16.475, 32.0), (17.3, 32.0), (17.9, 32.6), (17.9, 33.6)], "SDA")
+fixed([(31.85, 21.6), (32.0, 21.6), (32.6, 22.2)], "TS")
+# Escapes the router keeps losing: U2 BTST2 (pin 19) and U4 PWRBTN_DRV (pin 17) drop to vias just off the pin.
+for pts, n in (([(31.8625, 20.4), (32.4, 20.4), (32.9, 20.9)], "BTST2"), ([(64.2, 31.44), (64.2, 32.0), (63.6, 32.6), (63.6, 32.9)], "PWRBTN_DRV"),
+              ([(40.575, 27.41), (41.5, 27.41)], "GND")):   # R6 GND: straight down to the B.Cu pour
+    fixed(pts, n); via(*pts[-1], n)
+    for li in (0, 1): stamp_seg(li, pts[-1], pts[-1], 0.3, net(n).GetNetCode())
+# RP2040 pins that tie up inside the pad ring, so nothing has to escape between the USB pins (pads in PRE skip
+# the router): +1V1 45 and 50 run round the thermal pad to 23, +3V3 43/44 join 42 at the corner, GND 19 drops to the EP.
+fixed([(67.8, 24.56), (67.8, 25.55), (65.8, 25.55), (65.8, 24.56)], "+1V1")
+fixed([(67.8, 25.55), (68.3, 26.05), (68.3, 30.45), (66.6, 30.45), (66.6, 31.44)], "+1V1")
+fixed([(68.2, 24.56), (68.2, 24.95), (68.6, 24.95), (69.05, 25.4), (69.44, 25.4)], "+3V3")
+fixed([(65.0, 31.44), (65.0, 29.4)], "GND")
+# Y1 pad 4 (case GND) loops over pad 3 to pad 2 on F.Cu; a via of its own landed on a B.Cu island the crystal nets box in.
+fixed([(55.3, 34.35), (55.3, 33.3), (58.5, 33.3), (58.5, 36.05), (57.5, 36.05)], "GND")
+PRE = {("U4", "45"), ("U4", "50"), ("U4", "43"), ("U4", "44"), ("U4", "19"), ("U2", "10"), ("U2", "11"), ("U2", "27"), ("U2", "18"), ("U2", "17"), ("R6", "2"), ("Y1", "4")}
+
+DIRS = [(1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)]
+
+def dilate(m, k):
+    d = m.copy()
+    for _ in range(k):
+        d |= np.roll(d, 1, 1) | np.roll(d, -1, 1)
+    for _ in range(k):
+        d |= np.roll(d, 1, 2) | np.roll(d, -1, 2)
+    return d
+
+def astar(code, sources, targets, tcenter, w):
+    blk = ~((owner == 0) | (owner == code))
+    ok = ~dilate(blk, math.ceil((w - SIG_W) / 2 / G)) if w > SIG_W else ~blk
+    for li, i, j in list(sources) + list(targets): ok[li, i, j] = True
+    vd = dilate(blk, 3)
+    via_ok = ~(vd[0] | vd[1])
+    tset = set(targets)
+    tx, ty = tcenter[0] / G, tcenter[1] / G
+    def h(i, j):
+        a, c = abs(i - tx), abs(j - ty)
+        return max(a, c) + 0.414 * min(a, c)
+    openq, came, g = [], {}, {}
+    for s in sources:
+        g[s] = 0; came[s] = None; heapq.heappush(openq, (h(s[1], s[2]), 0, s, None))
+    pops = 0
+    while openq and pops < 600000:   # ponytail: cap so a hopeless net fails fast instead of flooding the board
+        pops += 1
+        f, gc, cur, dirn = heapq.heappop(openq)
+        if gc > g.get(cur, 1e18): continue
+        if cur in tset:
+            path = []
+            while cur is not None: path.append(cur); cur = came[cur]
+            return path[::-1]
+        li, i, j = cur
+        steps = [((li, i + di, j + dj), c + (2.0 if dirn not in (None, (di, dj)) else 0), (di, dj)) for di, dj, c in DIRS]
+        if via_ok[i, j]: steps.append(((1 - li, i, j), 15, dirn))
+        for nxt, c, nd in steps:
+            l2, i2, j2 = nxt
+            if not (0 <= i2 < NX and 0 <= j2 < NY) or not ok[l2, i2, j2]: continue
+            if nd and nd[0] and nd[1] and l2 == li and not (ok[li, i + nd[0], j] and ok[li, i, j + nd[1]]): continue
+            ng = gc + c
+            if ng < g.get(nxt, 1e18):
+                g[nxt] = ng; came[nxt] = cur
+                heapq.heappush(openq, (ng + h(i2, j2), ng, nxt, nd))
+    return None
+
+def emit(path, code, name, w):
+    runs, cur = [], [path[0]]
+    for c in path[1:]:
+        if c[0] != cur[-1][0]:
+            runs.append(cur); via(c[1] * G, c[2] * G, name)
+            for li in (0, 1): stamp_seg(li, (c[1] * G, c[2] * G), (c[1] * G, c[2] * G), 0.3, code)
+            cur = [c]
+        else: cur.append(c)
+    runs.append(cur)
+    for run in runs:
+        pts = [(c[1] * G, c[2] * G) for c in run]
+        simp = [pts[0]]
+        for k in range(1, len(pts) - 1):
+            a, m, z = simp[-1], pts[k], pts[k + 1]
+            if (m[0] - a[0]) * (z[1] - m[1]) != (m[1] - a[1]) * (z[0] - m[0]): simp.append(m)
+        if len(pts) > 1: simp.append(pts[-1])
+        li = run[0][0]
+        track(simp, name, LAYERS[li], w)
+        for a, z in zip(simp, simp[1:]): stamp_seg(li, a, z, w / 2, code)
+
+def route(name, pads, w):
+    code = net(name).GetNetCode()
+    s = w / 2 if w > SIG_W else 0
+    first = pads[0]
+    tree = pad_cells(first, s) or pad_cells(first)
+    centers = {c: xy(first.GetPosition()) for c in tree}
+    for p in sorted(pads[1:], key=lambda p: math.dist(xy(p.GetPosition()), xy(first.GetPosition()))):
+        tc = pad_cells(p, s) or pad_cells(p)
+        path, pw = astar(code, tree, tc, xy(p.GetPosition()), w), w
+        if not path and w > SIG_W:   # boxed-in pad: fall back to a signal-width neck
+            path, pw = astar(code, tree, pad_cells(p), xy(p.GetPosition()), SIG_W), SIG_W
+        if not path:
+            fails.append((name, p.GetParentFootprint().GetReference(), p.GetNumber())); continue
+        emit(path, code, name, pw)
+        s0, e = path[0], path[-1]
+        if s0 in centers: track([centers[s0], (s0[1] * G, s0[2] * G)], name, LAYERS[s0[0]], pw)
+        track([(e[1] * G, e[2] * G), xy(p.GetPosition())], name, LAYERS[e[0]], pw)
+        for c in tc: centers[c] = xy(p.GetPosition())
+        tree += path + tc
+
+fps = {f.GetReference(): f for f in b.GetFootprints()}
+by_net = {}
+for p in ALL_PADS:
+    if p.GetNetCode() and p.GetParentFootprint().GetReference()[0] != "H" and (p.GetParentFootprint().GetReference(), p.GetNumber()) not in PRE:
+        by_net.setdefault(p.GetNetname(), []).append(p)
+def span(ps):
+    xs, ys = [xy(p.GetPosition())[0] for p in ps], [xy(p.GetPosition())[1] for p in ps]
+    return max(xs) - min(xs) + max(ys) - min(ys)
+def width(name, ps):   # ponytail: power runs at the narrowest pad it lands on; zones below carry the rest
+    if name not in POWER: return SIG_W
+    return max(SIG_W, min(PWR_W, *(min(K.ToMM(p.GetSize().x), K.ToMM(p.GetSize().y)) for p in ps)))
+order = sorted((n for n in by_net if n != "GND" and len({id(p) for p in by_net[n]}) > 1),
+               key=lambda n: (n in POWER, span(by_net[n])))
+# QSPI first, innermost first, so the fan-out stays planar (SD2/SD1/SS round the flash's left, SD0/SCLK/SD3 up its right).
+# Then the RP2040 supplies: many pins all round the chip, route before signals wall them in.
+FIRST = ["QSPI_SD2", "QSPI_SD1", "QSPI_SS", "QSPI_SD0", "QSPI_SCLK", "QSPI_SD3", "+3V3", "+1V1",
+         "CHG_INT", "5V_EN", "ILIM", "SCL"]   # boxed-in pins, found with a DUMP of the grid
+# Rip-up and retry: nets that fail move to the front and the whole board routes again.
+# ponytail: whole-board restart, not negotiated congestion; fine while a pass takes ~1 min.
+order = FIRST + [n for n in order if n not in FIRST]
+base, keep = owner.copy(), len(COPPER)
+hard, best = [], (10**9, order)
+for attempt in range(10):
+    fails = []
+    for n in order + ["GND"]:
+        route(n, by_net[n], width(n, by_net[n]))
+    bad = list(dict.fromkeys(f[0] for f in fails if f[0] != "GND"))   # GND stragglers usually land in the pour
+    print(f"  pass {attempt + 1}: {len(fails)} unrouted", " ".join(sorted(set(f[0] for f in fails))))
+    if not bad: break
+    if len(bad) < best[0]: best = (len(bad), order)
+    if attempt == 9: break                         # keep the replayed copper
+    for c in COPPER[keep:]: b.Remove(c)
+    del COPPER[keep:]
+    owner[:] = base
+    if attempt == 8: order = best[1]; continue     # last pass replays the best order found
+    hard = bad + [n for n in hard if n not in bad]   # every net that ever failed stays up front
+    order = hard + [n for n in order if n not in hard]
+for f in fails: print("  UNROUTED", *f)
+if os.environ.get("DUMP"): np.savez(os.environ["DUMP"], owner=owner, **{"n_" + k: v.GetNetCode() for k, v in nets.items()})
+
+# ---------------------------------------------------------------- copper: power zones on F.Cu, GND on both
+# ponytail: one rectangle per power net around its pads; smaller rectangles win overlaps. Hand-drawn
+# polygons when current density matters more than regeneration.
+pz = []
+for n in POWER:
+    x1 = min(pbox(p)[0] for p in by_net[n]) - 1; y1 = min(pbox(p)[1] for p in by_net[n]) - 1
+    x2 = max(pbox(p)[2] for p in by_net[n]) + 1; y2 = max(pbox(p)[3] for p in by_net[n]) + 1
+    pz.append(((x2 - x1) * (y2 - y1), n, (max(x1, 0.5), max(y1, 0.5), min(x2, W - 0.5), min(y2, H - 0.5))))
+def zone(L, name, rect, prio, conn):
+    z = K.ZONE(b); z.SetLayer(L); z.SetNet(net(name)); z.SetAssignedPriority(prio)
+    z.SetLocalClearance(mm(0.3)); z.SetMinThickness(mm(0.25)); z.SetPadConnection(conn)
+    o = z.Outline(); o.NewOutline()
+    x1, y1, x2, y2 = rect
+    for x, y in [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]: o.Append(mm(x), mm(y))
+    b.Add(z)
+for prio, (_, n, rect) in enumerate(sorted(pz, reverse=True), start=1):
+    zone(K.F_Cu, n, rect, prio, K.ZONE_CONNECTION_FULL)
+# Stitch the two GND pours on a 3 mm grid wherever both layers are clear and no power zone sits on top,
+# so islands boxed in by tracks on one side still reach ground through the other.
+gc = net("GND").GetNetCode()
+for x in np.arange(1.5, W - 1, 3.0):
+    for y in np.arange(1.5, H - 1, 3.0):
+        sl = box(x - 0.35, y - 0.35, x + 0.35, y + 0.35)
+        if any(r[0] - 0.5 < x < r[2] + 0.5 and r[1] - 0.5 < y < r[3] + 0.5 for _, _, r in pz): continue
+        if all(np.isin(owner[li][sl], (0, gc)).all() for li in (0, 1)):
+            x, y = float(x), float(y); via(x, y, "GND")
+            for li in (0, 1): stamp_seg(li, (x, y), (x, y), 0.3, gc)
+for L in LAYERS:
+    zone(L, "GND", (0.3, 0.3, W - 0.3, H - 0.3), 0, K.ZONE_CONNECTION_THERMAL)
+K.ZONE_FILLER(b).Fill(b.Zones())
+
+# ---------------------------------------------------------------- reference labels
+# Upright, one size, first free spot around each part (below, above, right, left, then sliding).
+# ponytail: greedy bbox test, not glyph shapes; a ref with no free spot is hidden and printed.
+REF_H, GAP_ = 0.8, 0.25
+def bbox(it):
+    r = it.GetBoundingBox(); return (K.ToMM(r.GetLeft()), K.ToMM(r.GetTop()), K.ToMM(r.GetRight()), K.ToMM(r.GetBottom()))
+def grow(a, c): return (min(a[0], c[0]), min(a[1], c[1]), max(a[2], c[2]), max(a[3], c[3]))
+def hit(a, c): return a[0] < c[2] + GAP_ and c[0] < a[2] + GAP_ and a[1] < c[3] + GAP_ and c[1] < a[3] + GAP_
+body, crt, obst = {}, {}, [bbox(t) for t in b.GetDrawings() if t.GetLayer() == K.F_SilkS and isinstance(t, K.PCB_TEXT)]
+for f in b.GetFootprints():   # a ref may sit over a neighbour's courtyard, never its own
+    hard = [bbox(p) for p in f.Pads()] + [bbox(g) for g in f.GraphicalItems() if g.GetLayer() == K.F_SilkS]
+    crt[f.GetReference()] = [bbox(g) for g in f.GraphicalItems() if g.GetLayer() == K.F_CrtYd]
+    obst += hard
+    boxes = hard + crt[f.GetReference()]
+    body[f.GetReference()] = boxes[0]
+    for c in boxes[1:]: body[f.GetReference()] = grow(body[f.GetReference()], c)
+hidden = []
+for f in sorted(b.GetFootprints(), key=lambda f: (body[f.GetReference()][2] - body[f.GetReference()][0]) * (body[f.GetReference()][3] - body[f.GetReference()][1])):
+    t = f.Reference()
+    t.SetTextSize(V(REF_H, REF_H)); t.SetTextThickness(mm(0.15)); t.SetTextAngleDegrees(0)
+    t.SetHorizJustify(K.GR_TEXT_H_ALIGN_CENTER); t.SetVertJustify(K.GR_TEXT_V_ALIGN_CENTER)
+    if f.GetReference()[0] == "H" or f.IsFlipped():   # back parts keep their default B.Silk ref
+        t.SetVisible(False); continue
+    t.SetPosition(V(0, 0)); tb = bbox(t); hw, hh = (tb[2] - tb[0]) / 2, (tb[3] - tb[1]) / 2
+    x1, y1, x2, y2 = body[f.GetReference()]; cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    d = GAP_ + 0.05
+    spots = [(cx, y2 + d + hh), (cx, y1 - d - hh), (x2 + d + hw, cy), (x1 - d - hw, cy)]
+    spots += [(x + s, y) for s in (0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2) for x, y in spots[:2]]
+    spots += [(x, y + s) for s in (0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2) for x, y in spots[2:4]]
+    for x, y in spots:
+        r = (x - hw, y - hh, x + hw, y + hh)
+        if r[0] > 0.5 and r[1] > 0.5 and r[2] < W - 0.5 and r[3] < H - 0.5 and not any(hit(r, o) for o in obst + crt[f.GetReference()]):
+            t.SetPosition(V(x, y)); obst.append(r); break
+    else:
+        t.SetVisible(False); hidden.append(f.GetReference())
+if hidden: print("  refs hidden (no room):", " ".join(hidden))
+
+out = os.path.join(HERE, "pi-ups.kicad_pcb")
+b.Save(out)
+# DRC reads its rules from the project file, and BOARD() doesn't write one: without it kicad-cli checks KiCad's
+# 0.2 mm defaults instead of the 0.15 mm this board routes at.
+import json
+with open(out[:-3] + "pro", "w") as fh:
+    json.dump({"board": {"design_settings": {"rules": {"min_clearance": CLEAR, "min_track_width": SIG_W,
+               "min_hole_clearance": 0.2, "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3}}},
+               "net_settings": {"classes": [{"name": "Default", "clearance": CLEAR, "track_width": SIG_W,
+               "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": "pi-ups.kicad_pro", "version": 1}}, fh, indent=1)
+print("saved", out)
+
+# BOM grouped by value + footprint. ponytail: MPNs only where the part isn't generic; fab picks R/C.
+import csv, itertools
+MPN = {"HUSB238": "HUSB238_002DD", "BQ25798": "BQ25798RQMR", "TPS565208": "TPS565208DDCR", "RP2040": "RP2040",
+       "W25Q16JVSS": "W25Q16JVSSIQ", "USBLC6-2SC6": "USBLC6-2SC6", "MCP1703A-3302": "MCP1703AT-3302E/CB",
+       "2N7002": "2N7002", "12MHz": "ABM8-12.000MHZ-B2-T", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
+       "USB-C to Pi": "TYPE-C-31-M-12", "1u": "SRP7028A-1R0M", "2u2": "SRP7028A-2R2M", "button": "TL3342F160QG",
+       "BOOTSEL": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB"}
+parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H"),
+               key=lambda t: (t[0], t[1]))
+with open(os.path.join(HERE, "pi-ups-bom.csv"), "w", newline="") as fh:
+    wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])
+    for (val, fpid), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1])):
+        refs = [g[2] for g in grp]
+        wr.writerow([len(refs), val, fpid, MPN.get(val, ""), " ".join(refs)])

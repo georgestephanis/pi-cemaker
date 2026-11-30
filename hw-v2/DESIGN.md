@@ -51,6 +51,10 @@ the dead-battery strobe and negotiates 12 V.
 
 ## Pin map (STM32G0B1CBT6, LQFP-48)
 
+Order the plain CBT6, no `N` suffix and no substitutes: the …T6N puts VSS/VDDIO2 on pins 30/31.
+PD1/PD3 (UCPD2 DBCC) float, so firmware sets SYSCFG UCPD2_STROBE early to drop the dead-battery Rd on J2's CC pins.
+
+
 | Pin | Port | Use |
 |---|---|---|
 | 4, 5, 6 / 7 | VBAT, VREF+, VDD / VSS | +3V3 / GND. C16 100n + C17 4u7 on VDD, C18 100n on VREF+ |
@@ -62,7 +66,7 @@ the dead-battery strobe and negotiates 12 V.
 | 23 | PB11 | Q1 → J3 Pi PWR_BTN (high = press) |
 | 24 | PB12 | Buck EN. 10k pull-up, fail-on |
 | 28, 29 / 27, 32 | PA8 + PA9 / PB15 + PA10 | J1 CC1 / CC2: UCPD1_CC1 + DBCC1, UCPD1_CC2 + DBCC2 |
-| 33, 34 | PA11, PA12 | USB DM / DP to J2 through USBLC6 (pin remap from PA9/PA10, set in SYSCFG) **(verify)** |
+| 33, 34 | PA11, PA12 | USB DM / DP to J2 through USBLC6. Default mapping: leave SYSCFG PA11_RMP/PA12_RMP clear, or PA9/PA10 (DBCC) take these pins |
 | 35, 36 | PA13, PA14 | SWDIO, SWCLK (TP7, TP8). PA14 is also BOOT0 |
 | 38, 40 | PD0, PD2 | J2 CC1_OUT / CC2_OUT: UCPD2_CC1 / CC2 |
 | 37, 42 | PA15, PB3 | VCONN1_EN / VCONN2_EN (Q2 / Q3 gates, low = on) |

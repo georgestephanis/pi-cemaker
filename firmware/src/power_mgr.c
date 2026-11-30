@@ -26,9 +26,11 @@ static void set_gpio_output(unsigned int pin, bool high) {
 void power_mgr_init(void) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     // Initialize 5V Regulator Enable (Active HIGH)
+    // gpio_init() leaves the output latch at 0, so set the latch high before turning the driver on.
+    // Otherwise 5V_EN is driven low for a few cycles and the Pi can brown out on every MCU reset.
     gpio_init(PIN_5V_EN);
-    gpio_set_dir(PIN_5V_EN, GPIO_OUT);
     gpio_put(PIN_5V_EN, 1); // Enable 5.1V output to Raspberry Pi 5 by default
+    gpio_set_dir(PIN_5V_EN, GPIO_OUT);
 
     // Initialize Pi 5 Power Button Open-Drain Header
     gpio_init(PIN_PWR_BTN);

@@ -15,3 +15,13 @@ jobs:
           cmake --build build
           ./build/pi_cemaker_test
           ./build/test_gauge
+  stm32:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hw-v2 (STM32G0B1) firmware
+        working-directory: firmware/stm32
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq gcc-arm-none-eabi libnewlib-arm-none-eabi
+          make deps
+          make

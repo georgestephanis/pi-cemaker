@@ -7,6 +7,17 @@ This directory contains the dual-core RP2040 firmware for **Pi-cemaker**, implem
 > 
 > This firmware is in active development and is **not complete yet**. It is **certainly NOT for sale** or production deployment.
 
+### 4. hw-v2 (STM32G0B1) build
+
+```bash
+cd firmware/stm32
+make deps   # pinned TinyUSB, CMSIS device and core headers into lib/
+make        # build/fw.bin; needs arm-none-eabi-gcc with newlib
+```
+
+An empty chip boots ST's USB DFU ROM. Flash with `make flash` (dfu-util). After that, `reboot-bootloader` jumps back to the ROM.
+Single core: the 10 ms control tick runs in the USB loop, and the charger's own ADC replaces the RP2040 dividers.
+
 ---
 
 ## 🏗️ Architecture Overview

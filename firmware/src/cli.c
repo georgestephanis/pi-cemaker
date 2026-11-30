@@ -8,6 +8,9 @@
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
 #include "pico/bootrom.h"
 #include "tusb.h"
+#elif defined(BOARD_STM32) && BOARD_STM32
+#include "board.h"
+#include "tusb.h"
 #endif
 
 #define CLI_BUFFER_SIZE 64
@@ -15,7 +18,7 @@ static char s_cli_buf[CLI_BUFFER_SIZE];
 static uint8_t s_cli_len = 0;
 
 static void cli_puts(const char* str) {
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+#if (defined(PICO_ON_DEVICE) && PICO_ON_DEVICE) || (defined(BOARD_STM32) && BOARD_STM32)
     if (tud_cdc_connected()) {
         tud_cdc_write_str(str);
         tud_cdc_write_flush();
@@ -95,7 +98,7 @@ static void handle_command(char* cmd) {
         cli_puts("  powercut          - Force immediate 5V rail cut (test/debug)\r\n");
         cli_puts("  poweron           - Force 5V rail enable\r\n");
         cli_puts("  pulse-pwr         - Pulse Pi 5 hardware power button line\r\n");
-        cli_puts("  reboot-bootloader - Reboot RP2040 into USB mass-storage bootloader\r\n");
+        cli_puts("  reboot-bootloader - Reboot into the USB bootloader (UF2 on RP2040, DFU on STM32)\r\n");
     } else if (strcmp(cmd, "status") == 0) {
         print_status();
     } else if (strncmp(cmd, "sim", 3) == 0) {
@@ -135,9 +138,13 @@ static void handle_command(char* cmd) {
         cli_puts("\r\nPulsing Pi 5 PWR_BTN open-drain line...\r\n");
         power_mgr_pulse_pi_power_button();
     } else if (strcmp(cmd, "reboot-bootloader") == 0) {
-        cli_puts("\r\nRebooting RP2040 into USB Bootloader mode...\r\n");
+        cli_puts("\r\nRebooting into USB Bootloader mode...\r\n");
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
         reset_usb_boot(0, 0);
+#elif defined(BOARD_STM32) && BOARD_STM32
+        uint32_t t0 = board_millis();
+        while (board_millis() - t0 < 50) tud_task();  // let the message reach the host
+        board_enter_dfu();
 #endif
     } else {
         cli_puts("\r\nUnknown command. Type 'help' for command list.\r\n");

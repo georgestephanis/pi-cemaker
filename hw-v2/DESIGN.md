@@ -7,9 +7,10 @@ PD sink and J2 a PD **source**, which is what a Pi 5 needs for full USB current.
 Claims marked **(verify)** have not been checked against a datasheet yet (AGENTS.md §5, issue #19).
 Check them before ordering boards.
 
-**The firmware is not ported yet.** `firmware/` is still the RP2040 build for `hw/`. A v2 board
-needs an STM32 port: TinyUSB HID (TinyUSB supports the G0), the BQ25798 driver and `gauge.h` as they
-are, plus a UCPD sink and source policy. That is follow-up work.
+**Firmware:** `firmware/stm32/` builds the shared sources for this board (TinyUSB HID + CDC, the
+BQ25798 over I2C1, `gauge.h` for SoC). Not done yet: a UCPD sink and source policy. Until then J1
+stays at 5 V Type-C current through UCPD1's dead-battery Rd, and J2 has no Rp, so the Pi limits
+itself to 600 mA on USB.
 
 ```
 J1 USB-C in ── CC1/CC2 ── STM32 UCPD1 (sink: asks for 12 V)

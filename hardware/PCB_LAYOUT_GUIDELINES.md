@@ -1,5 +1,7 @@
 # 📏 Pi-cemaker PCB Layout & Thermal Design Guidelines
 
+> **Superseded:** this is an early concept (MP2762A, TPS55289, ADC dividers). The boards that are built are [`hw/`](../hw/DESIGN.md) (RP2040, BQ25798) and [`hw-v2/`](../hw-v2/DESIGN.md) (STM32G0B1).
+
 This document details the PCB stackup, copper weight, trace sizing rules, thermal dissipation techniques, and component placement constraints for **Pi-cemaker** to safely deliver **5.1V @ 5.0A (25.5W continuous)** without thermal throttling or switching instability.
 
 > [!CAUTION]

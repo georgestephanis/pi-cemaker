@@ -1,5 +1,7 @@
 # Two Board Designs: "Lite" (3–4 A) and "Full" (5 A)
 
+> **Superseded:** this is an early concept (MP2762A, TPS55289, ADC dividers). The boards that are built are [`hw/`](../hw/DESIGN.md) (RP2040, BQ25798) and [`hw-v2/`](../hw-v2/DESIGN.md) (STM32G0B1).
+
 Both share the same architecture and firmware. They differ only in the 5 V stage and how hard the layout is. This is a **paper design**: every part number and rating below is from memory or web search and marked **(verify)** where it matters. Nothing here has been captured in KiCad. Related: #12 (2-layer), #19 (decisions), #7 (Pi USB-C current).
 
 ## Shared architecture (simplifications from the review)

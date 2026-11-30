@@ -69,10 +69,10 @@ for data only. The Pi's own USB-C then needs a separate power feed.
   the same make and batch. The charger stops at 8.4 V for the pack, not per cell, so cells can
   drift. ponytail: add a 2S balancer (and a 2S protector such as HY2120) when cells come unmatched.
   KiCad's stock library has no 2S protector symbol.
-- **No fuel gauge IC.** Firmware counts coulombs from BQ25798 IBAT and corrects to the open-circuit
+- **No fuel gauge IC.** Firmware (STM32 build only so far) counts coulombs from BQ25798 IBAT and corrects to the open-circuit
   voltage at rest (`firmware/include/gauge.h`). Upgrade: MAX17205 class.
 - **Shutdown threshold.** The buck has a maximum duty of about 85 %, so 5.1 V out needs SYS ≥ ~6.2 V
-  under load. Firmware asks the Pi to shut down at 3.3 V/cell loaded (6.6 V). BQ25798 VSYSMIN and
+  under load. Intended: firmware asks the Pi to shut down at 3.3 V/cell loaded (6.6 V). Today it asserts ShutdownImminent at SoC ≤ 5 %, which on the RP2040's loaded-OCV table is about 6.2 V. BQ25798 VSYSMIN and
   the cell PCMs are the hardware backstops **(verify)**.
 - **J1 D+/D- are not connected.** On BQ25798 they only run BC1.2 detection, which sizes the input
   limit for legacy 5 V chargers. HUSB238 reads Type-C current and PD instead. The BQ D+/D- pins float;
@@ -90,8 +90,9 @@ for data only. The Pi's own USB-C then needs a separate power feed.
 | BQ25798 TS | R7/R8 + TH1 (10k NTC on the back, at the cells' ends) | JEITA window. With a J4 pack it reads board temperature, not the cells'. |
 | BQ25798 ACDRV1/2, SDRV | to GND / open | No input FETs, no ship FET |
 
-Firmware writes the full charge setup (VREG 8.4 V, ICHG, IINDPM, ADC enable) over I2C at boot.
-The pins only set safe power-up defaults.
+Planned: firmware writes the full charge setup (VREG 8.4 V, ICHG, IINDPM, ADC enable) over I2C at boot.
+Today only the STM32 build (`firmware/stm32/bq25798.c`) talks to the BQ25798, and it only turns the
+watchdog off and enables IBAT and the ADC. The RP2040 build has no I2C driver yet. The pins only set safe power-up defaults.
 
 ## Pin map (RP2040)
 
@@ -107,11 +108,11 @@ The pins only set safe power-up defaults.
 
 GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) pulls PWR_BTN low when GP14 is high.
 `power_mgr.c` already drives GP14 high for a press, so no firmware change is needed. The ADC pins
-GP26–29 are unused, because telemetry comes over I2C.
+GP26–29 are unused, because telemetry comes over I2C. The RP2040 firmware still reads them, so it needs a BQ25798 driver before it reports real values on this board.
 
 ## MCU choice
 
-The RP2040 stays for v1. It runs the existing TinyUSB HID firmware unchanged and is cheap. Its
+The RP2040 stays for v1. It runs the existing TinyUSB HID firmware (plus the BQ25798 driver it still needs) and is cheap. Its
 I2C covers the BQ25798 and HUSB238. Costs: it needs external flash (U6) and a crystal (Y1), and it
 draws tens of mA awake. 3V3 comes from SYS, so that draw hits the pack only when mains is absent.
 There is no sleep mode yet. Add dormant mode when on-battery drain matters.
@@ -119,7 +120,7 @@ There is no sleep mode yet. Add dormant mode when on-battery drain matters.
 | Option | Gain | Cost |
 |---|---|---|
 | RP2350 / RP2354 | Same Pico SDK family. RP2354 has flash in the package, which drops U6 **(verify availability)**. | New QFN package and pinout, an inductor for the core regulator, and a move to Pico SDK 2.x **(verify)**. Still needs the crystal. |
-| STM32G0B1 | USB device plus two UCPD ports. One port could be the J1 PD sink, which replaces the HUSB238. The other could be a **J2 PD source with a 5 V / 5 A PDO**, which a Pi 5 needs for full USB current. | Port the firmware from TinyUSB-on-Pico to STM32. PD source policy firmware. UCPD has no VCONN switch, so e-marker discovery for a 5 A cable needs two small P-FETs **(verify)**. |
+| STM32G0B1 | USB device plus two UCPD ports. One port could be the J1 PD sink, which replaces the HUSB238. The other could be a **J2 PD source with a 5 V / 5 A PDO**, which a Pi 5 needs for full USB current. | Port the firmware from TinyUSB-on-Pico to STM32 (done: `firmware/stm32/`). PD source policy firmware (not done). UCPD has no VCONN switch, so e-marker discovery for a 5 A cable needs two small P-FETs **(verify)**. |
 | CH32X035 | USB device plus a PD PHY, at very low cost. | WCH toolchain. Thinner docs. |
 
 v2 recommendation: STM32G0B1. Its UCPD ports do the PD protocol for "The hard part" above, but a

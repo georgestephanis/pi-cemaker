@@ -2,8 +2,8 @@
 
 A 2S 18650 UPS for a Raspberry Pi. One USB-C cable from J2 to the Pi carries 5.14 V and USB data.
 Over that link the STM32G0B1 reports battery voltage, percent, charging, input present and runtime as a
-USB HID Power Device, and offers a 5 V / 5 A PD contract over J2. v1 lives in [`../hw/`](../hw/).
-**The STM32 firmware port is not done yet.** See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
+USB HID Power Device, and is meant to offer a 5 V / 5 A PD contract over J2. v1 lives in [`../hw/`](../hw/).
+The STM32 firmware (`firmware/stm32/`) builds; its USB PD (UCPD) policy is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
 
 Power it from **either** two protected 18650s in the holders on the back (BT1, BT2) **or** a wired 2S
 pack with its own BMS on J4 (JST VH). Fit one, never both.
@@ -33,6 +33,12 @@ Test it with:
 
 ```bash
 cc -O2 -Wall -Ifirmware/include -o /tmp/test_gauge firmware/tests/test_gauge.c && /tmp/test_gauge
+```
+
+Build and flash the firmware (needs `arm-none-eabi-gcc` and `dfu-util`):
+
+```bash
+cd firmware/stm32 && make deps && make && make flash
 ```
 
 J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. SWD is on test pads TP6–TP9. See DESIGN.md.

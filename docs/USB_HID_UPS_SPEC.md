@@ -34,8 +34,9 @@ Pi-cemaker enumerates as a **Composite USB Device**:
        │       └── IN Endpoint 1 (Interrupt, 10ms polling interval)
        │
        └── Interface 1 & 2: USB CDC ACM (Virtual Serial COM Port)
-               ├── IN Endpoint 2 (Bulk Serial TX)
-               └── OUT Endpoint 2 (Bulk Serial RX)
+               ├── IN Endpoint 2 (0x82, Interrupt, CDC notification)
+               ├── IN Endpoint 3 (0x83, Bulk Serial TX)
+               └── OUT Endpoint 2 (0x02, Bulk Serial RX)
 ```
 
 ---
@@ -59,9 +60,9 @@ The HID report descriptor uses two standardized usage pages:
 | ├─ `Bit 2` | `Discharging` | `0x85, 0x45` | Bit | 1 if running on battery backup |
 | ├─ `Bit 3` | `FullyCharged` | `0x85, 0x46` | Bit | 1 if battery reaches 100% |
 | ├─ `Bit 4` | `BelowRemainingCapacityLimit`| `0x85, 0x42` | Bit | 1 if battery $\le 20\%$ (warning threshold) |
-| ├─ `Bit 5` | `ShutdownImminent` | `0x84, 0x69` | Bit | 1 if battery $\le 5\%$ (initiates OS shutdown) |
-| ├─ `Bit 6` | `BatteryPresent` | `0x85, 0xD1` | Bit | 1 if battery pack is connected |
-| └─ `Bit 7` | `NeedReplacement / Fault` | `0x85, 0x4B` | Bit | 1 on over-temp ($>55^\circ\text{C}$) or cell fault |
+| ├─ `Bit 5` | `ShutdownImminent` | `0x84, 0x69` | Bit | 1 if battery $\le 5\%$ on battery, or while the 45 s shutdown countdown runs (interrupt report only) |
+| ├─ `Bit 6` | `BatteryPresent` | `0x85, 0xD1` | Bit | Always 1 (presence is not sensed) |
+| └─ `Bit 7` | `NeedReplacement / Fault` | `0x85, 0x4B` | Bit | 1 on over-temp ($\ge 55^\circ\text{C}$; RP2040 never reads temperature) or pack $\le 6.0$ V. Interrupt report only |
 | `Byte 2` | **RemainingCapacity** | `0x85, 0x66` | uint8_t | Battery charge remaining (0 to 100%) |
 | `Bytes 3-4` | **RunTimeToEmpty** | `0x85, 0x68` | uint16_t | Estimated seconds of battery life remaining |
 | `Bytes 5-6` | **Voltage** | `0x85, 0xBB` | uint16_t | Measured battery pack voltage in millivolts |
@@ -80,7 +81,7 @@ The HID report descriptor uses two standardized usage pages:
 
 ### 1. Verification on Raspberry Pi OS via `upower`
 
-When plugged into a Raspberry Pi 5, running `upower -e` reveals:
+Illustrative only, not captured from real hardware. When plugged into a Raspberry Pi 5, running `upower -e` should reveal:
 ```bash
 $ upower -e
 /org/freedesktop/UPower/devices/ups_hiddev0
@@ -111,7 +112,7 @@ Inspecting the device with `upower -i /org/freedesktop/UPower/devices/ups_hiddev
 1. **Mains Power Loss:** `ACPresent` drops to 0, `Discharging` sets to 1.
 2. **Warning Level:** Battery percentage drops below 20%. `BelowRemainingCapacityLimit` sets to 1. Desktop sends user notification.
 3. **Critical Threshold:** Battery percentage drops below 5%. Pi-cemaker asserts `ShutdownImminent = 1`.
-4. **Graceful Action:** `systemd-logind` receives the signal and executes:
+4. **Graceful Action (illustrative, untested):** `systemd-logind` receives the signal and executes:
    ```text
    Power key / Shutdown imminent detected: Initiating system poweroff...
    ```

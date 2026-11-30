@@ -1,6 +1,6 @@
 # 💻 Pi-cemaker Firmware Roadmap & Implementation Plan
 
-This document outlines the software architecture, toolchain, state machine, and development milestones for the **Pi-cemaker** RP2040 firmware.
+This document outlines the software architecture, toolchain, state machine, and development milestones for the **Pi-cemaker** firmware (RP2040 for `hw/`, STM32G0B1 port in `firmware/stm32/` for `hw-v2/`).
 
 > [!CAUTION]
 > **UNDER ACTIVE CONSTRUCTION / PROTOTYPE PHASE**
@@ -20,6 +20,8 @@ This document outlines the software architecture, toolchain, state machine, and 
 ---
 
 ## 2. Firmware Architecture & Dual-Core Allocation
+
+Planned split. Implemented today: core 1 runs telemetry and the state machine on RP2040 only; there is no watchdog, no inter-core FIFO and no `calibrate`/`reboot` command. The STM32 build is single core.
 
 ```text
  ┌──────────────────────────────────────┐  ┌──────────────────────────────────────┐
@@ -58,26 +60,31 @@ This document outlines the software architecture, toolchain, state machine, and 
   - Implemented TinyUSB HID Power Device descriptor (`0x84`/`0x85`) and composite CDC ACM.
   - Implemented software simulation engine for automated battery discharge/recharge and AC loss testing.
   - Implemented a 45-second shutdown countdown, HALTED state and power-button wake in `power_mgr.c` (host-simulated only).
-  - Implemented interactive CDC CLI (`status`, `sim`, `shutdown`, `powercut`, `pulse-pwr`, `reboot-bootloader`).
-  - Implemented unit test suite (`test_hid_and_power.c`) passing 29/29 tests on host (mock TinyUSB; the device build is unverified).
+  - Implemented interactive CDC CLI (`help`, `status`, `sim`, `shutdown`, `powercut`, `poweron`, `pulse-pwr`, `reboot-bootloader`).
+  - Implemented unit test suite (`test_hid_and_power.c`, plus `test_gauge.c`) passing 29/29 tests on host (mock TinyUSB; the device build is unverified).
   - See [`firmware/README.md`](../firmware/README.md) for build and simulation details.
 
 ### Phase 2: Sensor & Hardware Telemetry (In Progress 🟡)
 - **Goal:** Real-time ADC oversampling and I2C power monitoring integration on prototype hardware.
 - **Actions:**
-  - Implemented 100 Hz ADC sampling and Exponential Moving Average (EMA) filtering for `V_BAT`, `V_BUS_IN`, `V_OUT`, and NTC thermistor.
+  - Implemented 100 Hz ADC sampling and Exponential Moving Average (EMA) filtering for `V_BAT`, `V_BUS_IN`, `V_OUT` (RP2040). The NTC is not sampled.
   - Implemented 2S Li-ion open-circuit voltage (OCV) State-of-Charge (SoC) lookup curve.
-  - Wire I2C driver to MP2762A registers on prototype board.
+  - STM32 (hw-v2): BQ25798 I2C driver (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Charge settings (VREG, ICHG, IINDPM) are not written yet.
+  - RP2040 (hw/): BQ25798 I2C driver not written; the board has no ADC dividers.
 
 ### Phase 3: Hardware Bring-Up & Power Path Validation
 - **Goal:** Flash firmware onto the first Pi-cemaker prototype PCB.
 - **Actions:**
   - Validate 0ms switchover from USB-C input to battery under full 5A load.
-  - Validate MP2762A 2S charge cycle termination.
+  - Validate BQ25798 2S charge cycle termination.
   - Verify thermal performance under continuous 25W load.
 
 ### Phase 4: Non-Volatile Storage & Production Polish
 - **Goal:** Flash persistence and user customization.
 - **Actions:**
   - Save calibration offsets and user shutdown percentage thresholds into RP2040 Flash.
-  - Add bootloader jump command (`reboot-bootloader`) over CDC serial for zero-touch firmware updates.
+  - (Done: `reboot-bootloader` over CDC serial, UF2 on RP2040, DFU on STM32.)
+
+### STM32G0B1 port (hw-v2)
+- Done: `firmware/stm32/` builds in CI (`make deps && make`), shares the HID, CLI and state machine code, flashes over DFU.
+- Not done: UCPD sink/source PD policy, hardware bring-up.

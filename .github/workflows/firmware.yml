@@ -14,3 +14,4 @@ jobs:
           cmake -B build -S .
           cmake --build build
           ./build/pi_cemaker_test
+          ./build/test_gauge

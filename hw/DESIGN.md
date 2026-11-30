@@ -105,9 +105,27 @@ The pins only set safe power-up defaults.
 | GP19 | Button SW1 to GND |
 | USB | J2 through USBLC6 and 27 Ω |
 
-GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) inverts the PWR_BTN drive, so the
-firmware's open-drain emulation becomes a plain high pulse **(firmware change)**. The ADC pins
+GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) pulls PWR_BTN low when GP14 is high.
+`power_mgr.c` already drives GP14 high for a press, so no firmware change is needed. The ADC pins
 GP26–29 are unused, because telemetry comes over I2C.
+
+## MCU choice
+
+The RP2040 stays for v1. It runs the existing TinyUSB HID firmware unchanged and is cheap. Its
+I2C covers the BQ25798 and HUSB238. Costs: it needs external flash (U6) and a crystal (Y1), and it
+draws tens of mA awake. 3V3 comes from SYS, so that draw hits the pack only when mains is absent.
+There is no sleep mode yet. Add dormant mode when on-battery drain matters.
+
+| Option | Gain | Cost |
+|---|---|---|
+| RP2350 / RP2354 | Same Pico SDK family. RP2354 has flash in the package, which drops U6 **(verify availability)**. | New QFN package and pinout, an inductor for the core regulator, and a move to Pico SDK 2.x **(verify)**. Still needs the crystal. |
+| STM32G0B1 | USB device plus two UCPD ports. One port could be the J1 PD sink, which replaces the HUSB238. The other could be a **J2 PD source with a 5 V / 5 A PDO**, which a Pi 5 needs for full USB current. | Port the firmware from TinyUSB-on-Pico to STM32. PD source policy firmware. UCPD has no VCONN switch, so e-marker discovery for a 5 A cable needs two small P-FETs **(verify)**. |
+| CH32X035 | USB device plus a PD PHY, at very low cost. | WCH toolchain. Thinner docs. |
+
+v2 recommendation: STM32G0B1. Its UCPD ports do the PD protocol for "The hard part" above, but a
+5 A Pi 5 link still needs VCONN switching and a 5 A e-marked cable. Until then, the RP2040 is the
+low-risk choice. Per AGENTS.md §5, the claims in this table are unverified until checked against
+datasheets (see #19).
 
 ## Layout
 

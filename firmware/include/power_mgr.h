@@ -9,12 +9,22 @@ extern "C" {
 #endif
 
 // Hardware GPIO pin definitions
+#if defined(BOARD_STM32) && BOARD_STM32
+#include "board.h"
+#define PIN_5V_EN               BOARD_PIN(1, 12) // PB12, 10k pull-up holds the rail on through reset
+#define PIN_PWR_BTN             BOARD_PIN(1, 11) // PB11 -> Q1 -> Pi PWR_BTN (HIGH = press)
+#define PIN_LED_PWR             BOARD_PIN(1, 0)  // PB0 green
+#define PIN_LED_BAT             BOARD_PIN(1, 1)  // PB1 amber
+#define PIN_LED_FAULT           BOARD_PIN(1, 2)  // PB2 red
+#define PIN_USER_BTN            BOARD_PIN(1, 10) // PB10 SW1 to GND, internal pull-up
+#else
 #define PIN_5V_EN               15 // Controls TPS55289 / 5V Buck-Boost Enable (HIGH = ON, LOW = CUT)
 #define PIN_PWR_BTN             14 // Open-drain gate to Raspberry Pi 5 PWR_BTN header
 #define PIN_LED_PWR             16 // Green: Power indicator
 #define PIN_LED_BAT             17 // Amber/Blue: Battery charging / discharging indicator
 #define PIN_LED_FAULT           18 // Red: Fault / Over-temp / Low battery warning
 #define PIN_USER_BTN            19 // Momentary push button (active LOW with pull-up)
+#endif
 
 // Power manager timing constants
 #define SHUTDOWN_GRACE_PERIOD_MS 45000 // time allowed for Linux to halt after ShutdownImminent

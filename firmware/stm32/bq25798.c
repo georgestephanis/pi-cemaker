@@ -1,0 +1,47 @@
+// bq25798.c: BQ25798 at 0x6B on I2C1. Register map from the TI datasheet (SLUSE22). (verify on hardware)
+#include "board.h"
+#include "gauge.h"
+
+#define BQ 0x6B
+
+static gauge_t s_gauge;
+static bool s_gauge_ok;
+
+static int16_t be16(const uint8_t *p) { return (int16_t)(p[0] << 8 | p[1]); }
+
+void bq25798_init(void) {
+    uint8_t r;
+    if (board_i2c_read(BQ, 0x10, &r, 1)) board_i2c_write(BQ, 0x10, r & ~0x07);  // WATCHDOG off: no register reset after 40 s
+    if (board_i2c_read(BQ, 0x14, &r, 1)) board_i2c_write(BQ, 0x14, r | 0x20);   // EN_IBAT: sense discharge current too
+    board_i2c_write(BQ, 0x2E, 0x80);                                             // ADC_EN, continuous, 15-bit
+}
+
+void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
+    uint8_t st[5], adc[18], ctl;  // REG1B..1F status, REG31..42 IBUS IBAT VBUS VAC1 VAC2 VBAT VSYS TS TDIE
+    if (!board_i2c_read(BQ, 0x2E, &ctl, 1)) return;
+    if (!(ctl & 0x80)) { bq25798_init(); return; }  // charger missed init at boot, or reset itself
+    if (!board_i2c_read(BQ, 0x1B, st, sizeof st) || !board_i2c_read(BQ, 0x31, adc, sizeof adc)) return;
+    // A full 15-bit ADC pass takes ~250 ms and VBAT reads 0 until then. Seeding the gauge from that would latch 0 %.
+    // ponytail: a 2S pack under 5 V (missing or dead) also lands here, so telemetry keeps its boot defaults.
+    if (be16(adc + 10) < 5000) return;
+
+    t->v_bus_in_mv    = be16(adc + 4);
+    t->v_bat_mv       = be16(adc + 10);
+    t->current_bat_ma = be16(adc + 2);
+    t->temp_c         = be16(adc + 16) / 2;  // ponytail: BQ die temperature (0.5 °C/bit), not the cell. TS (REG3F) is a % of REGN.
+    t->v_out_mv       = 0;                   // ponytail: v2 has no 5 V sense divider
+    t->current_out_ma = 0;                   // ponytail: no 5 V shunt either; runtime comes from IBAT
+
+    if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH, t->v_bat_mv); s_gauge_ok = true; }
+    gauge_update(&s_gauge, t->current_bat_ma, t->v_bat_mv, dt_ms);
+    t->soc_pct = gauge_percent(&s_gauge);
+    uint32_t rt = gauge_runtime_s(&s_gauge, t->current_bat_ma);
+    t->runtime_secs = rt > 65535 ? 65535 : (uint16_t)rt;
+
+    uint8_t chg = st[1] >> 5;
+    t->ac_present    = st[0] & 0x08;            // PG_STAT
+    t->charging      = chg >= 1 && chg <= 6;
+    t->fully_charged = chg == 7;
+    t->discharging   = !t->ac_present;
+    t->fault_overtemp = st[4] & 0x01;           // TS_HOT on the cell NTC. The die runs past 55 °C while charging.
+}

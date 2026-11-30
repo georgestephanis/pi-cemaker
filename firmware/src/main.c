@@ -4,6 +4,8 @@
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
+#elif defined(BOARD_STM32) && BOARD_STM32
+#include "board.h"
 #endif
 
 #include "tusb.h"
@@ -19,11 +21,15 @@ static uint32_t s_last_report_time_ms = 0;
 //--------------------------------------------------------------------+
 // Core 1 Entry: Telemetry Sampling & Power Management State Machine
 //--------------------------------------------------------------------+
+static void control_tick(void) {
+    telemetry_sample_tick();
+    telemetry_sim_step(10);
+    power_mgr_tick(10);
+}
+
 void core1_entry(void) {
     while (1) {
-        telemetry_sample_tick();
-        telemetry_sim_step(10);
-        power_mgr_tick(10);
+        control_tick();
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
         sleep_ms(10);
 #endif
@@ -63,6 +69,8 @@ static void send_hid_ups_report(void) {
 
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     uint32_t now = to_ms_since_boot(get_absolute_time());
+#elif defined(BOARD_STM32) && BOARD_STM32
+    uint32_t now = board_millis();
 #else
     static uint32_t now = 0;
     now += 10;
@@ -93,6 +101,8 @@ static void cdc_task(void) {
 int main(void) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     stdio_init_all();
+#elif defined(BOARD_STM32) && BOARD_STM32
+    board_init();
 #endif
 
     // Initialize subsystems
@@ -113,6 +123,14 @@ int main(void) {
         tud_task(); // TinyUSB device task
         cdc_task(); // Process incoming CDC characters
         send_hid_ups_report(); // Send periodic UPS telemetry over HID
+#if defined(BOARD_STM32) && BOARD_STM32
+        // ponytail: single core, so the 10 ms control tick shares this loop. An I2C poll blocks USB ~2 ms.
+        static uint32_t s_next_tick;
+        if ((int32_t)(board_millis() - s_next_tick) >= 0) {
+            s_next_tick += 10;
+            control_tick();
+        }
+#endif
     }
 
     return 0;

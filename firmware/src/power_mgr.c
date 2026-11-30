@@ -17,6 +17,8 @@ static bool s_led_toggle = false;
 static void set_gpio_output(unsigned int pin, bool high) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     gpio_put(pin, high ? 1 : 0);
+#elif defined(BOARD_STM32) && BOARD_STM32
+    board_gpio_put(pin, high);  // pins are set up in board_init()
 #else
     (void)pin;
     (void)high;

@@ -5,6 +5,8 @@
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
 #include "hardware/i2c.h"
+#elif defined(BOARD_STM32) && BOARD_STM32
+#include "board.h"
 #endif
 
 // Internal state storage
@@ -79,6 +81,8 @@ void telemetry_init(void) {
     adc_gpio_init(ADC_PIN_VBUS_IN);
     adc_gpio_init(ADC_PIN_VOUT);
     adc_gpio_init(ADC_PIN_TEMP);
+#elif defined(BOARD_STM32) && BOARD_STM32
+    bq25798_init();
 #endif
     s_filt_vbat = BATTERY_NOMINAL_MV;
     s_filt_vbus = 12000.0f;
@@ -107,6 +111,13 @@ void telemetry_sample_tick(void) {
         return;
     }
 
+#if defined(BOARD_STM32) && BOARD_STM32
+    // The BQ25798 reports its own status and IBAT, so it sets the power flags and SoC itself.
+    static uint32_t s_acc_ms;
+    if ((s_acc_ms += 10) < 100) return;  // 10 Hz is plenty for the gauge
+    bq25798_poll(&s_telemetry, s_acc_ms);
+    s_acc_ms = 0;
+#else
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     uint16_t raw_vbat = read_adc_mv(0, VBAT_DIVIDER_RATIO);
     uint16_t raw_vbus = read_adc_mv(1, VBUS_DIVIDER_RATIO);
@@ -147,12 +158,13 @@ void telemetry_sample_tick(void) {
         uint32_t load_ma = s_telemetry.current_out_ma > 500 ? s_telemetry.current_out_ma : 2000;
         s_telemetry.runtime_secs = (uint16_t)((rem_mah * 3600) / load_ma);
     }
+    s_telemetry.fault_overtemp = (s_telemetry.temp_c >= 55);
+#endif
 
     // Safety and warning flags
     s_telemetry.low_battery_warn = (!s_telemetry.ac_present && s_telemetry.soc_pct <= 20);
     s_telemetry.shutdown_imminent = (!s_telemetry.ac_present && s_telemetry.soc_pct <= 5);
     s_telemetry.fault_undervoltage = (s_telemetry.v_bat_mv <= BATTERY_CUTOFF_MV);
-    s_telemetry.fault_overtemp = (s_telemetry.temp_c >= 55);
 }
 
 const telemetry_data_t* telemetry_get(void) {

@@ -105,9 +105,25 @@ The pins only set safe power-up defaults.
 | GP19 | Button SW1 to GND |
 | USB | J2 through USBLC6 and 27 Ω |
 
-GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) inverts the PWR_BTN drive, so the
-firmware's open-drain emulation becomes a plain high pulse **(firmware change)**. The ADC pins
+GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) pulls PWR_BTN low when GP14 is high.
+`power_mgr.c` already drives GP14 high for a press, so no firmware change is needed. The ADC pins
 GP26–29 are unused, because telemetry comes over I2C.
+
+## MCU choice
+
+The RP2040 stays for v1. It runs the existing TinyUSB HID firmware unchanged and is cheap. Its
+I2C covers the BQ25798 and HUSB238. Costs: it needs external flash (U6) and a crystal (Y1), and it
+draws tens of mA awake, off the pack, on an always-on 3V3. ponytail: no sleep mode yet. Add dormant
+mode when idle drain matters.
+
+| Option | Gain | Cost |
+|---|---|---|
+| RP2350 / RP2354 | Same SDK and firmware. RP2354 has flash in the package, which drops U6 **(verify the part's availability)**. | Small. Still needs the crystal. |
+| STM32G0B1 | USB device plus two UCPD ports. One port could be the J1 PD sink, which replaces the HUSB238. The other could be a **J2 PD source with a 5 V / 5 A PDO**, which a Pi 5 needs for full USB current. | Port the firmware from TinyUSB-on-Pico to STM32. PD source policy firmware. |
+| CH32X035 | USB device plus a PD PHY, at very low cost. | WCH toolchain. Thinner docs. |
+
+v2 recommendation: STM32G0B1. It solves "The hard part" above in silicon. Until then, the
+RP2040 is the low-risk choice.
 
 ## Layout
 

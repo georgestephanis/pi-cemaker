@@ -20,7 +20,7 @@ J1 USB-C in ─ HUSB238 PD sink (asks 12 V) ─ VBUS
                  2S: J4 pack or BT1+BT2         ├─ TPS565208 5 A buck → +5V1 → J2 VBUS, CC Rp 10k (3 A)
                  protected cells            └─ MCP1703A LDO → +3V3 (always on) → RP2040, flash
 RP2040 ── I2C ── BQ25798, HUSB238      RP2040 USB ── USBLC6 ── J2 D+/D-
-GP15 → buck EN (100k pull-up to 3V3)   GP14 → Q1 → J3 Pi PWR_BTN
+GP15 → buck EN (10k pull-up to 3V3)   GP14 → Q1 → J3 Pi PWR_BTN
 ```
 
 ## Parts, one per function
@@ -100,7 +100,7 @@ The pins only set safe power-up defaults.
 | GP0 / GP1 | I2C0 SDA / SCL (BQ25798 0x6B, HUSB238 0x08), 4.7k pull-ups |
 | GP2 | BQ25798 INT |
 | GP14 | Pi PWR_BTN through Q1 (high = press) |
-| GP15 | Buck EN. High = on. Hi-Z at reset with a 100k pull-up to 3V3, so the Pi stays powered (fail-on). |
+| GP15 | Buck EN. High = on. Hi-Z at reset with a 10k pull-up to 3V3, so the Pi stays powered (fail-on). 10k, not 100k: the pad's reset pull-down (~50–80k) would hold EN near 1.5 V against 100k. Firmware also disables that pull-down. |
 | GP16–18 | LEDs D1–D3 (power, battery, fault) |
 | GP19 | Button SW1 to GND |
 | USB | J2 through USBLC6 and 27 Ω |

@@ -26,14 +26,18 @@ static void set_gpio_output(unsigned int pin, bool high) {
 void power_mgr_init(void) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
     // Initialize 5V Regulator Enable (Active HIGH)
+    // gpio_init() leaves the output latch at 0, so set the latch high before turning the driver on.
+    // Otherwise 5V_EN is driven low for a few cycles and the Pi can brown out on every MCU reset.
+    // The RP2040 pad also resets with its pull-down on, so drop it: R11 alone holds EN high.
     gpio_init(PIN_5V_EN);
-    gpio_set_dir(PIN_5V_EN, GPIO_OUT);
+    gpio_disable_pulls(PIN_5V_EN);
     gpio_put(PIN_5V_EN, 1); // Enable 5.1V output to Raspberry Pi 5 by default
+    gpio_set_dir(PIN_5V_EN, GPIO_OUT);
 
-    // Initialize Pi 5 Power Button Open-Drain Header
+    // Pi 5 power button: GP14 high turns on Q1, which pulls PWR_BTN low
     gpio_init(PIN_PWR_BTN);
     gpio_set_dir(PIN_PWR_BTN, GPIO_OUT);
-    gpio_put(PIN_PWR_BTN, 0); // Keep floating / open-drain inactive
+    gpio_put(PIN_PWR_BTN, 0); // Q1 off, PWR_BTN released
 
     // Status LEDs
     gpio_init(PIN_LED_PWR);
@@ -83,7 +87,7 @@ bool power_mgr_manual_cut_active(void) {
 
 void power_mgr_pulse_pi_power_button(void) {
     s_pwr_btn_pulse_timer_ms = PWR_BTN_PULSE_MS;
-    set_gpio_output(PIN_PWR_BTN, 1); // Pull open-drain low (active)
+    set_gpio_output(PIN_PWR_BTN, 1); // Q1 on, PWR_BTN pressed
 }
 
 void power_mgr_request_clean_shutdown(void) {

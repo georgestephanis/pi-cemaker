@@ -67,3 +67,26 @@ The 0.4 mm-pitch VQFN BQ25798 may need the standard line. To save the THT fee, l
 - In small runs, fixed fees (setup, extended-part loading, shipping) are about half the total.
 - After that, the BQ25798 is the most expensive part.
 - If you fit the holders, the two Keystone 1042s cost more than all the ICs. A J4 pack is the cheaper choice.
+
+## `hw-mod/` (hand-solderable module kit)
+
+[`hw-mod/`](../hw-mod/DESIGN.md) has no PCBA. Buy the bare board and the modules, and solder it yourself.
+The board is 110 × 64 mm, 2-layer. At JLCPCB that is just over the 100 × 100 mm budget tier, so the bare board
+costs a little more than the figures above. Module prices are the makers' own single-unit list prices.
+
+| Item | Per board, 5 boards | Per board, 100 boards | Notes |
+|---|---|---|---|
+| Bare PCB (110 × 64 mm, 2-layer, HASL) | $2–3 ($8–15 per lot of 5) | $0.40–0.60 ($40–60 per lot) | Plus $15–30 / $30–60 shipping per order |
+| Pololu D36V50F5 5 V 5.5 A buck (#4091) | $44.95 | ~$35–40 | Most of the cost. The D24V50F5 ($32.95) is cheaper but has a different pinout and size, so it needs a footprint change. |
+| Adafruit INA238 (#6349) | $10.95 | $8.76 | |
+| Adafruit HUSB238 (#5807) | $5.95 | ~$4.80 | |
+| Raspberry Pi Pico / Pico 2 | $4–5 | $4–5 | |
+| TP5100 2S charger module | $1–2 | ~$1 | Generic, from AliExpress or similar |
+| SB560 ×2, 1N5819, L78L05, 2N7000 ×2 | ~$1.50 | ~$0.80 | |
+| Screw terminals, JST VH, headers, button, LEDs | ~$2–3 | ~$1.50 | Includes female headers for the modules |
+| 1206 resistors and caps (~15) | ~$0.30 | ~$0.10 | |
+| **Total per board** | **~$73–78** | **~$56–62** | Plus a 2S pack, as above. Plus shipping. |
+
+**What drives the cost:** the Pololu buck is about 60 % of the total. A generic 5 A buck module (XL4015 class, ~$3)
+fits the same role and cuts the total to about $30. It is not on the board, because the generic modules have no EN pin
+and their ratings are optimistic.

@@ -36,3 +36,5 @@ hw/gerbers/
 hw-v2/gerbers/
 hw/*.rpt
 hw-v2/*.rpt
+hw-mod/gerbers/
+hw-mod/*.rpt

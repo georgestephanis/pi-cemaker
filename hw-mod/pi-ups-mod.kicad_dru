@@ -1,0 +1,2 @@
+(version 1)
+(rule "buck GND block" (condition "A.Parent == 'M4'") (constraint min_resolved_spokes 1))

@@ -122,4 +122,4 @@ roughly even, and v2 gets the PD source and the unused pins. **(verify current p
 ## Unchanged from v1
 
 The charger settings, limits, battery options and layout rules are as in [`hw/DESIGN.md`](../hw/DESIGN.md).
-The board is still 100 × 58 mm and 2-layer, so it fits the 100 × 100 mm budget-prototype tier.
+The board is still 100 × 58 mm and 2-layer, so it fits the 100 × 100 mm budget-prototype tier. Its corners are rounded to R3, centred on the M2.5 mounting holes, so it drops into a case with radiused inside corners.

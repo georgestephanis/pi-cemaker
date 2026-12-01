@@ -82,8 +82,14 @@ def silk(text, x, y, size=1.0, rot=0):
     b.Add(t)
 
 # ---------------------------------------------------------------- outline
-for (x1, y1), (x2, y2) in [((0, 0), (W, 0)), ((W, 0), (W, H)), ((W, H), (0, H)), ((0, H), (0, 0))]:
+# Corners rounded to R (centred on the mounting holes) so the board drops into a case with radiused inside corners.
+R, D = 3.0, 3.0 * (1 - 0.5 ** 0.5)
+for (x1, y1), (x2, y2) in [((R, 0), (W - R, 0)), ((W, R), (W, H - R)), ((W - R, H), (R, H)), ((0, H - R), (0, R))]:
     s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_SEGMENT); s.SetStart(V(x1, y1)); s.SetEnd(V(x2, y2))
+    s.SetLayer(K.Edge_Cuts); s.SetWidth(mm(0.1)); b.Add(s)
+for (x1, y1), (xm, ym), (x2, y2) in [((0, R), (D, D), (R, 0)), ((W - R, 0), (W - D, D), (W, R)),
+                                     ((W, H - R), (W - D, H - D), (W - R, H)), ((R, H), (D, H - D), (0, H - R))]:
+    s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_ARC); s.SetArcGeometry(V(x1, y1), V(xm, ym), V(x2, y2))
     s.SetLayer(K.Edge_Cuts); s.SetWidth(mm(0.1)); b.Add(s)
 
 # ---------------------------------------------------------------- input: J1 USB-C -> STM32 UCPD1 (PD sink)

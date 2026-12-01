@@ -57,6 +57,9 @@ enum {
 // Descriptor size calculations
 #define CONFIG_TOTAL_LEN  (9 + 9 + 9 + 7 + 9 + 5 + 5 + 4 + 7 + 7)
 
+// Fills the UPS status report from telemetry and power state. Used by the interrupt report and GET_REPORT.
+void hid_build_ups_report(hid_ups_status_report_t *r);
+
 extern const uint8_t hid_report_descriptor[];
 extern const uint16_t hid_report_descriptor_len;
 

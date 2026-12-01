@@ -39,29 +39,8 @@ static void control_tick(void) {
 static void send_hid_ups_report(void) {
     if (!tud_hid_ready()) return;
 
-    const telemetry_data_t* t = telemetry_get();
-    power_state_t pstate = power_mgr_get_state();
-
     hid_ups_status_report_t report;
-    report.report_id = REPORT_ID_UPS_STATUS;
-    report.present_status = 0;
-
-    if (t->ac_present)           report.present_status |= UPS_STATUS_AC_PRESENT;
-    if (t->charging)             report.present_status |= UPS_STATUS_CHARGING;
-    if (t->discharging)          report.present_status |= UPS_STATUS_DISCHARGING;
-    if (t->fully_charged)        report.present_status |= UPS_STATUS_FULLY_CHARGED;
-    if (t->low_battery_warn)     report.present_status |= UPS_STATUS_BELOW_LIMIT;
-    if (t->shutdown_imminent || pstate == PWR_STATE_SHUTDOWN_PENDING) {
-        report.present_status |= UPS_STATUS_SHUTDOWN_IMMINENT;
-    }
-    report.present_status |= UPS_STATUS_BATTERY_PRESENT;
-    if (t->fault_overtemp || t->fault_undervoltage) {
-        report.present_status |= UPS_STATUS_FAULT;
-    }
-
-    report.remaining_capacity = t->soc_pct;
-    report.run_time_to_empty  = t->runtime_secs;
-    report.voltage_mv         = t->v_bat_mv;
+    hid_build_ups_report(&report);
 
     uint32_t now = now_ms();
 
@@ -141,34 +120,20 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id,
     (void) instance;
     (void) report_type;
 
+    // TinyUSB has already written the report ID into the response, so copy the payload only.
     if (report_id == REPORT_ID_UPS_STATUS) {
-        const telemetry_data_t* t = telemetry_get();
         hid_ups_status_report_t report;
-        report.report_id = REPORT_ID_UPS_STATUS;
-        report.present_status = 0;
-        if (t->ac_present)           report.present_status |= UPS_STATUS_AC_PRESENT;
-        if (t->charging)             report.present_status |= UPS_STATUS_CHARGING;
-        if (t->discharging)          report.present_status |= UPS_STATUS_DISCHARGING;
-        if (t->fully_charged)        report.present_status |= UPS_STATUS_FULLY_CHARGED;
-        if (t->low_battery_warn)     report.present_status |= UPS_STATUS_BELOW_LIMIT;
-        if (t->shutdown_imminent)    report.present_status |= UPS_STATUS_SHUTDOWN_IMMINENT;
-        report.present_status |= UPS_STATUS_BATTERY_PRESENT;
-        report.remaining_capacity = t->soc_pct;
-        report.run_time_to_empty  = t->runtime_secs;
-        report.voltage_mv         = t->v_bat_mv;
-
-        uint16_t copy_len = (reqlen < sizeof(report)) ? reqlen : sizeof(report);
-        memcpy(buffer, &report, copy_len);
-        return copy_len;
+        hid_build_ups_report(&report);
+        uint16_t len = reqlen < sizeof(report) - 1 ? reqlen : sizeof(report) - 1;
+        memcpy(buffer, &report.present_status, len);
+        return len;
     } else if (report_id == REPORT_ID_UPS_CONFIG) {
         hid_ups_config_report_t config;
-        config.report_id = REPORT_ID_UPS_CONFIG;
-        config.config_voltage_mv = BATTERY_NOMINAL_MV; // 7400 mV
-        config.design_capacity_mah = BATTERY_DESIGN_CAP_MAH; // 3000 mAh
-
-        uint16_t copy_len = (reqlen < sizeof(config)) ? reqlen : sizeof(config);
-        memcpy(buffer, &config, copy_len);
-        return copy_len;
+        config.config_voltage_mv = BATTERY_NOMINAL_MV;
+        config.design_capacity_mah = BATTERY_DESIGN_CAP_MAH;
+        uint16_t len = reqlen < sizeof(config) - 1 ? reqlen : sizeof(config) - 1;
+        memcpy(buffer, &config.config_voltage_mv, len);
+        return len;
     }
 
     return 0;

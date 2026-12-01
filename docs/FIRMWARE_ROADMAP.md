@@ -68,7 +68,7 @@ The original dual-core plan below was dropped (#14). Both builds now run one loo
 - **Goal:** BQ25798 I2C power monitoring integration on prototype hardware.
 - **Actions:**
   - 2S Li-ion OCV SoC lookup (host simulator only).
-  - STM32 (hw-v2): BQ25798 I2C driver (`src/bq25798.c`) (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Charge settings (VREG, ICHG, IINDPM) are not written yet.
+  - STM32 (hw-v2): BQ25798 I2C driver (`src/bq25798.c`) (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Init also writes VREG 8.4 V, ICHG 1.5 A and IINDPM 3 A, and turns off D+/D- auto-detect.
   - RP2040 (hw/): the same BQ25798 driver on I2C0 (GP0/GP1). The ADC divider code is gone.
 
 ### Phase 3: Hardware Bring-Up & Power Path Validation

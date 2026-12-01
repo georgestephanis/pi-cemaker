@@ -80,7 +80,7 @@ Design documentation lives in [`docs/`](docs):
 | **Microcontroller** | Raspberry Pi RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`) | Native USB on both |
 | **Host Protocol** | USB HID Power Device (Usage Page `0x84`) | Native kernel support on Linux / RPi OS / macOS |
 | **Auxiliary Port** | Virtual USB-CDC Serial COM port | For raw telemetry, CLI diagnostics, & firmware updates |
-| **Protection** | BQ25798 charge limits + cell NTC; no on-board BMS | Holders need protected 18650s; a J4 pack brings its own BMS |
+| **Protection** | BQ25798 charge limits + board-temperature NTC; no on-board BMS | Holders need protected 18650s; a J4 pack brings its own BMS (and any cell temperature cutoff) |
 
 ---
 

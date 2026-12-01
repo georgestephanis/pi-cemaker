@@ -191,6 +191,12 @@ place("sw", "SW1", "button", 78, 32, 90, {"1": "BTN", "2": "GND"})
 place("Connector_PinHeader_2.54mm", "J6", "EXP", 50, 53.5, 90,
       {"1": "+3V3", "2": "GND", "3": "UART_TX", "4": "UART_RX", "5": "SCL", "6": "SDA", "7": "PA0", "8": "PA1",
        "9": "PA4", "10": "PA5"}, "PinHeader_1x10_P2.54mm_Vertical")
+# J7 HACK: DNP 1x5 for builders who wire things their own way. BTN parallels SW1 (front-panel button),
+# INT is the charger interrupt, CE high stops charging (thermal switch, lid switch), EN low drops the Pi's 5 V
+# only while the firmware leaves PB12 as an input. ponytail: no spare GPIO, PB8 starved the kit router.
+place("Connector_PinHeader_2.54mm", "J7", "HACK", 31.5, 53.5, 90,
+      {"1": "GND", "2": "BTN", "3": "CHG_INT", "4": "CE", "5": "5V_EN"}, "PinHeader_1x05_P2.54mm_Vertical")
+b.FindFootprintByReference("J7").FindPadByNumber("1").SetLocalZoneConnection(K.ZONE_CONNECTION_FULL)  # tracks starve its spokes
 for i, (n, x, y) in enumerate([("VBUS", 11, 31), ("SYS", 28, 52), ("BAT", 24, 52), ("+5V", 62, 7), ("+3V3", 50, 37),
                                  ("GND", 62, 16), ("SWDIO", 64.5, 16), ("SWCLK", 67, 16), ("NRST", 69.5, 16)]):
     place("TestPoint", f"TP{i + 1}", n, x, y, 0, {"1": n}, "TestPoint_Pad_D1.5mm")
@@ -200,6 +206,7 @@ for i, (n, x, y) in enumerate([("VBUS", 11, 31), ("SYS", 28, 52), ("BAT", 24, 52
 def back(fp): fp.Flip(fp.GetPosition(), K.FLIP_DIRECTION_TOP_BOTTOM); return fp
 def dnp(fp):  # optional, hand-fitted: off the PCBA BOM and pos file
     fp.SetDNP(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True); return fp
+for r in ("J3", "J6", "J7"): dnp(b.FindFootprintByReference(r))   # headers: solder on if you use them
 dnp(back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"})))
 dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "GND"})))
 place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric")  # top: keeps PCBA single-sided
@@ -225,15 +232,22 @@ def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Return
     return (min(xs), min(ys), max(xs), max(ys))
 LOGO = logo(6.0, 2.0)   # top-left corner, clear of H1 and the PD IN block on both boards
 
-# Function boxes: a silk outline around each block's courtyards, labelled above its top-left corner.
-# ponytail: plain bounding rectangles, so a box can cross a neighbour's part where blocks interleave.
+# Function outlines: silk traced around the union of each block's courtyards, labelled above its top-left corner.
+# Gaps under 2*CLOSE mm close up so a block reads as one shape; square corners keep it tidy.
 FPS = {f.GetReference(): f for f in b.GetFootprints()}
+SQ, CLOSE = K.CORNER_STRATEGY_ALLOW_ACUTE_CORNERS, mm(0.8)
 def group(label, refs, m=0.3):
-    bx = [f.GetCourtyard(K.F_CrtYd).BBox() for f in (FPS[r] for r in refs)]
-    x1, y1 = min(K.ToMM(r.GetLeft()) for r in bx) - m, min(K.ToMM(r.GetTop()) for r in bx) - m
-    x2, y2 = max(K.ToMM(r.GetRight()) for r in bx) + m, max(K.ToMM(r.GetBottom()) for r in bx) + m
-    s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_RECT); s.SetStart(V(x1, y1)); s.SetEnd(V(x2, y2))
-    s.SetLayer(K.F_SilkS); s.SetWidth(mm(0.12)); b.Add(s)
+    u = K.SHAPE_POLY_SET()
+    for r in (FPS[r].GetCourtyard(K.F_CrtYd).BBox() for r in refs):
+        u.NewOutline()
+        for x, y in ((r.GetLeft(), r.GetTop()), (r.GetRight(), r.GetTop()), (r.GetRight(), r.GetBottom()), (r.GetLeft(), r.GetBottom())):
+            u.Append(x, y)
+    u.Simplify(); u.Inflate(mm(m) + CLOSE, SQ, mm(0.01)); u.Inflate(-CLOSE, SQ, mm(0.01))
+    for i in range(u.OutlineCount()):
+        s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_POLY); s.SetPolyShape(K.SHAPE_POLY_SET(u.Outline(i)))
+        s.SetFilled(False); s.SetLayer(K.F_SilkS); s.SetWidth(mm(0.12)); b.Add(s)
+    pts = [(K.ToMM(p.x), K.ToMM(p.y)) for i in range(u.OutlineCount()) for p in (u.Outline(i).CPoint(j) for j in range(u.Outline(i).PointCount()))]
+    y1 = min(y for _, y in pts); x1 = min(x for x, y in pts if y < y1 + 0.01)
     t = K.PCB_TEXT(b); t.SetText(label); t.SetLayer(K.F_SilkS); t.SetTextSize(V(0.7, 0.7)); t.SetTextThickness(mm(0.12))
     t.SetHorizJustify(K.GR_TEXT_H_ALIGN_LEFT); t.SetVertJustify(K.GR_TEXT_V_ALIGN_BOTTOM)
     t.SetPosition(V(x1, max(y1 - 0.15, 0.9))); b.Add(t)
@@ -244,12 +258,13 @@ group("5V1 BUCK", ["U3", "L2"] + [f"C{i}" for i in range(11, 16)] + ["R9", "R10"
 group("3V3", ["U7", "C25", "C26"])
 group("STM32G0B1", ["U4"] + [f"C{i}" for i in range(16, 20)])
 group("EXP: 3V3 GND TX RX SCL SDA PA0 PA1 PA4 PA5", ["J6"])
+group("HACK: GND BTN INT CE EN", ["J7"])
 group("I2C PULLUPS", ["R18", "R19", "R20"])
 group("TO PI + VCONN", ["J2", "U5", "Q2", "Q3", "R12", "R13"])
 group("PI PWR BTN", ["Q1", "R21", "J3"])
 group("STATUS", ["D1", "D2", "D3", "R22", "R23", "R24", "SW1"])
 group("BATTERY: J4 OR BT1+BT2 (BACK), NEVER BOTH", ["J4"])
-t = K.PCB_TEXT(b); t.SetText("PROTECTED 18650 ONLY"); t.SetPosition(V(W / 2, 52.5)); t.SetLayer(K.B_SilkS)
+t = K.PCB_TEXT(b); t.SetText("PROTECTED 18650 ONLY"); t.SetPosition(V(W / 2, 49.5)); t.SetLayer(K.B_SilkS)
 t.SetTextSize(V(1, 1)); t.SetTextThickness(mm(0.15)); t.SetMirrored(True); b.Add(t)
 
 # ---------------------------------------------------------------- maze router (from power-monitor, 0.1 mm grid)

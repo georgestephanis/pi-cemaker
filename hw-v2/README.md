@@ -49,4 +49,4 @@ Build and flash the firmware (needs `arm-none-eabi-gcc` and `dfu-util`):
 cd firmware/stm32 && make deps && make && make flash
 ```
 
-J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. SWD is on test pads TP6–TP9. See DESIGN.md.
+J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. J7 beside it brings out an external button input, the charger's INT and CE, and the 5 V enable. J3, J6 and J7 aren't fitted: solder on a header or wires. SWD is on test pads TP6–TP9. See DESIGN.md.

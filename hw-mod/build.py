@@ -19,7 +19,10 @@ mm = K.FromMM
 def V(x, y): return K.VECTOR2I(mm(x), mm(y))
 def xy(p): return (K.ToMM(p.x), K.ToMM(p.y))
 
-W, H = 110.0, 64.0
+W, H = (100.0 if BUDGET else 110.0), 64.0   # budget fits JLC's 100 x 100 mm price tier
+# Budget: the right-hand column slides 10 mm left into the room the modules freed; J9, R10 and the logo move to make way.
+MOVE = {r: (-10, 0, None) for r in ("J4", "Q1", "R5", "J6", "U1", "C3", "C4", "D3", "Q2", "R6", "J3")} if BUDGET else {}
+MOVE.update({"J9": (-6, 0, None), "R10": (-9, -4.5, 0)} if BUDGET else {})
 SIG_W, CLEAR = 0.3, 0.25       # nothing finer than a 0.1" header here: generous for any fab and an iron
 FP = {
     "r":   ("Resistor_SMD", "R_1206_3216Metric"),
@@ -49,6 +52,7 @@ def place(key, ref, value, x, y, rot=0, pads=None, name=None):
     lib, nm = (key, name) if name else FP[key]
     fp = K.FootprintLoad(LIB + lib + ".pretty", nm)
     fp.SetReference(ref); fp.SetValue(value)
+    dx, dy, r = MOVE.get(ref, (0, 0, None)); x, y, rot = x + dx, y + dy, rot if r is None else r
     fp.SetPosition(V(x, y)); fp.SetOrientationDegrees(rot)
     fp.Value().SetVisible(False)
     b.Add(fp)
@@ -201,7 +205,7 @@ for i, (x, y) in enumerate(HOLES):
     place("MountingHole", f"H{i + 1}", "M2.5", x, y, 0, None, "MountingHole_2.7mm_M2.5")
 
 def silk(s, x, y, size=1.0): text(b, s, x, y, size)
-silk("Pi-cemaker UPS mod " + ("budget" if BUDGET else "pro") + " v0.1", 55, 56, 1.0)
+silk("Pi-cemaker UPS mod " + ("budget" if BUDGET else "pro") + " v0.1", *((64, 61.5) if BUDGET else (55, 56)), 1.0)
 
 def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Returns its silk bbox.
     svg = open(os.path.join(HERE, "..", "docs", "logo.svg")).read()
@@ -213,7 +217,7 @@ def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Return
             s.SetLayer(K.F_SilkS); s.SetWidth(mm(float(w))); b.Add(s)
         xs += [x for x, _ in p]; ys += [y for _, y in p]
     return (min(xs), min(ys), max(xs), max(ys))
-LOGO = logo(52.0, 41.0)
+LOGO = logo(*((52.9, 0.5) if BUDGET else (52.0, 41.0)))
 
 FPS = {f.GetReference(): f for f in b.GetFootprints()}
 def group(label, refs, m=0.3):

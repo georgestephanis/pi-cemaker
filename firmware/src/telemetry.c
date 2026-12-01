@@ -1,12 +1,10 @@
 #include "telemetry.h"
 #include <string.h>
 
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-#include "hardware/adc.h"
-#include "hardware/gpio.h"
-#include "hardware/i2c.h"
-#elif defined(BOARD_STM32) && BOARD_STM32
-#include "board.h"
+// Both boards read the BQ25798 over I2C. Host builds have no hardware and run on boot defaults or the simulator.
+#if (defined(PICO_ON_DEVICE) && PICO_ON_DEVICE) || (defined(BOARD_STM32) && BOARD_STM32)
+#define HAS_BQ25798 1
+#include "bq25798.h"
 #endif
 
 // Internal state storage
@@ -30,14 +28,8 @@ static telemetry_data_t s_telemetry = {
     .sim_mode_active = false
 };
 
-// Moving average filters (stored in float for precision)
-static float s_filt_vbat = 7400.0f;
-static float s_filt_vbus = 12000.0f;
-static float s_filt_vout = 5100.0f;
-static float s_filt_temp = 25.0f;
-static const float EMA_ALPHA = 0.05f; // Low-pass filter coefficient
-
-// State of Charge lookup table for 2S Li-ion (Pack mV -> SoC %)
+#if !HAS_BQ25798
+// Host builds only: SoC from pack voltage. The boards use gauge.h (coulomb counting) instead.
 typedef struct {
     uint16_t mv;
     uint8_t soc;
@@ -73,37 +65,13 @@ static uint8_t calculate_soc(uint16_t pack_mv) {
     }
     return 0;
 }
+#endif
 
 void telemetry_init(void) {
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-    adc_init();
-    adc_gpio_init(ADC_PIN_VBAT);
-    adc_gpio_init(ADC_PIN_VBUS_IN);
-    adc_gpio_init(ADC_PIN_VOUT);
-    adc_gpio_init(ADC_PIN_TEMP);
-#elif defined(BOARD_STM32) && BOARD_STM32
+#if HAS_BQ25798
     bq25798_init();
 #endif
-    s_filt_vbat = BATTERY_NOMINAL_MV;
-    s_filt_vbus = 12000.0f;
-    s_filt_vout = 5100.0f;
-    s_filt_temp = 25.0f;
 }
-
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-static uint16_t read_adc_mv(uint8_t channel, float divider_ratio) {
-    adc_select_input(channel);
-    // Average 16 samples for hardware noise immunity
-    uint32_t raw_sum = 0;
-    for (int i = 0; i < 16; i++) {
-        raw_sum += adc_read();
-    }
-    float raw_avg = (float)raw_sum / 16.0f;
-    // RP2040 ADC: 12-bit (4096 counts), reference ~ 3.3V
-    float pin_voltage = (raw_avg * 3300.0f) / 4096.0f;
-    return (uint16_t)(pin_voltage * divider_ratio);
-}
-#endif
 
 void telemetry_sample_tick(void) {
     if (s_telemetry.sim_mode_active) {
@@ -111,28 +79,13 @@ void telemetry_sample_tick(void) {
         return;
     }
 
-#if defined(BOARD_STM32) && BOARD_STM32
+#if HAS_BQ25798
     // The BQ25798 reports its own status and IBAT, so it sets the power flags and SoC itself.
     static uint32_t s_acc_ms;
     if ((s_acc_ms += 10) < 100) return;  // 10 Hz is plenty for the gauge
     bq25798_poll(&s_telemetry, s_acc_ms);
     s_acc_ms = 0;
 #else
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-    uint16_t raw_vbat = read_adc_mv(0, VBAT_DIVIDER_RATIO);
-    uint16_t raw_vbus = read_adc_mv(1, VBUS_DIVIDER_RATIO);
-    uint16_t raw_vout = read_adc_mv(2, VOUT_DIVIDER_RATIO);
-
-    // Apply Exponential Moving Average filter
-    s_filt_vbat += EMA_ALPHA * ((float)raw_vbat - s_filt_vbat);
-    s_filt_vbus += EMA_ALPHA * ((float)raw_vbus - s_filt_vbus);
-    s_filt_vout += EMA_ALPHA * ((float)raw_vout - s_filt_vout);
-
-    s_telemetry.v_bat_mv = (uint16_t)s_filt_vbat;
-    s_telemetry.v_bus_in_mv = (uint16_t)s_filt_vbus;
-    s_telemetry.v_out_mv = (uint16_t)s_filt_vout;
-#endif
-
     // Update power flags based on voltages
     s_telemetry.ac_present = (s_telemetry.v_bus_in_mv > 7500); // Input PD > 7.5V
     s_telemetry.soc_pct = calculate_soc(s_telemetry.v_bat_mv);

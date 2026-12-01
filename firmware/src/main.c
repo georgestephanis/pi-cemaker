@@ -3,7 +3,7 @@
 
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
 #include "pico/stdlib.h"
-#include "pico/multicore.h"
+#include "hardware/watchdog.h"
 #elif defined(BOARD_STM32) && BOARD_STM32
 #include "board.h"
 #endif
@@ -18,27 +18,23 @@
 static hid_ups_status_report_t s_last_report = {0};
 static uint32_t s_last_report_time_ms = 0;
 
-//--------------------------------------------------------------------+
-// Core 1 Entry: Telemetry Sampling & Power Management State Machine
-//--------------------------------------------------------------------+
+static uint32_t now_ms(void) {
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+    return to_ms_since_boot(get_absolute_time());
+#elif defined(BOARD_STM32) && BOARD_STM32
+    return board_millis();
+#else
+    static uint32_t now = 0;
+    return now += 10;
+#endif
+}
+
+// Telemetry sampling and the power state machine, every 10 ms.
 static void control_tick(void) {
     telemetry_sample_tick();
     telemetry_sim_step(10);
     power_mgr_tick(10);
 }
-
-void core1_entry(void) {
-    while (1) {
-        control_tick();
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-        sleep_ms(10);
-#endif
-    }
-}
-
-//--------------------------------------------------------------------+
-// Core 0: USB Device Task, HID Reporting, and CDC CLI
-//--------------------------------------------------------------------+
 
 static void send_hid_ups_report(void) {
     if (!tud_hid_ready()) return;
@@ -67,14 +63,7 @@ static void send_hid_ups_report(void) {
     report.run_time_to_empty  = t->runtime_secs;
     report.voltage_mv         = t->v_bat_mv;
 
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-    uint32_t now = to_ms_since_boot(get_absolute_time());
-#elif defined(BOARD_STM32) && BOARD_STM32
-    uint32_t now = board_millis();
-#else
-    static uint32_t now = 0;
-    now += 10;
-#endif
+    uint32_t now = now_ms();
 
     // Send immediately if status flags or capacity changed, or at least every 1000ms
     bool changed = (memcmp(&report, &s_last_report, sizeof(report)) != 0);
@@ -109,27 +98,32 @@ int main(void) {
     telemetry_init();
     power_mgr_init();
 
-#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
-    // Launch Core 1 for real-time ADC and power state processing
-    multicore_launch_core1(core1_entry);
-#endif
-
     // Initialize TinyUSB stack
     tusb_init();
     cli_init();
 
-    // Main Core 0 loop
+    // 1 s watchdog. A reset leaves the 5 V rail on: its EN pull-up holds it through reset on both boards.
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+    watchdog_enable(1000, true);
+#elif defined(BOARD_STM32) && BOARD_STM32
+    board_watchdog_start();
+#endif
+
+    // One loop, one core on both MCUs, so telemetry needs no locking.
+    // ponytail: an I2C poll blocks USB ~2 ms every 100 ms. Move it to an interrupt-driven transfer if that ever matters.
+    uint32_t next_tick = now_ms();
     while (1) {
         tud_task(); // TinyUSB device task
         cdc_task(); // Process incoming CDC characters
         send_hid_ups_report(); // Send periodic UPS telemetry over HID
-#if defined(BOARD_STM32) && BOARD_STM32
-        // ponytail: single core, so the 10 ms control tick shares this loop. An I2C poll blocks USB ~2 ms.
-        static uint32_t s_next_tick;
-        if ((int32_t)(board_millis() - s_next_tick) >= 0) {
-            s_next_tick += 10;
+        if ((int32_t)(now_ms() - next_tick) >= 0) {
+            next_tick += 10;
             control_tick();
         }
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+        watchdog_update();
+#elif defined(BOARD_STM32) && BOARD_STM32
+        board_watchdog_kick();
 #endif
     }
 

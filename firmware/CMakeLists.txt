@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.13)
 
+# The SDK import has to come before project(): it sets the cross toolchain. Without PICO_SDK_PATH it does nothing.
+include(pico_sdk_import.cmake)
+
 project(pi_cemaker C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
-# Attempt to include Pico SDK
-include(pico_sdk_import.cmake)
-
-if (TARGET pico_stdlib)
+if (COMMAND pico_sdk_init)
     message(STATUS "Pico SDK found! Configuring RP2040 firmware target 'pi_cemaker_fw'...")
     pico_sdk_init()
 
@@ -17,6 +17,7 @@ if (TARGET pico_stdlib)
         src/telemetry.c
         src/power_mgr.c
         src/cli.c
+        src/bq25798.c
     )
 
     target_include_directories(pi_cemaker_fw PRIVATE
@@ -29,14 +30,10 @@ if (TARGET pico_stdlib)
 
     target_link_libraries(pi_cemaker_fw
         pico_stdlib
-        pico_multicore
-        hardware_adc
+        hardware_i2c
         hardware_gpio
-        hardware_sync
-        hardware_rosc
-        hardware_clocks
+        hardware_watchdog
         tinyusb_device
-        tinyusb_board
     )
 
     pico_enable_stdio_usb(pi_cemaker_fw 0)
@@ -48,7 +45,7 @@ else()
 endif()
 
 # Host targets are only configured without the Pico SDK (they need a hosted libc).
-if(NOT TARGET pico_stdlib)
+if(NOT COMMAND pico_sdk_init)
     # Host unit test and validation suite target (can be built on any host machine)
     add_executable(pi_cemaker_test
         tests/test_hid_and_power.c

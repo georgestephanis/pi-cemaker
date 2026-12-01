@@ -25,3 +25,16 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq gcc-arm-none-eabi libnewlib-arm-none-eabi
           make deps
           make
+  rp2040:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hw/ (RP2040) firmware
+        working-directory: firmware
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          git clone -q --depth 1 -b 2.1.1 https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update -q --init --depth 1 lib/tinyusb
+          cmake -B build-rp2040 -S . -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"
+          cmake --build build-rp2040 -j4
+          ls -l build-rp2040/pi_cemaker_fw.uf2

@@ -1,6 +1,6 @@
 # 💻 Pi-cemaker Firmware
 
-This directory contains the firmware for **Pi-cemaker** (dual-core RP2040 for `hw/`, single-core STM32G0B1 in `stm32/` for `hw-v2/`), implementing native USB HID Power Device (`0x84` / `0x85`) and composite CDC ACM virtual serial telemetry.
+This directory contains the firmware for **Pi-cemaker** (RP2040 for `hw/`, STM32G0B1 in `stm32/` for `hw-v2/`), implementing native USB HID Power Device (`0x84` / `0x85`) and composite CDC ACM virtual serial telemetry.
 
 > [!CAUTION]
 > **UNDER ACTIVE CONSTRUCTION / PROTOTYPE PHASE**
@@ -11,9 +11,7 @@ This directory contains the firmware for **Pi-cemaker** (dual-core RP2040 for `h
 
 ## 🏗️ Architecture Overview
 
-- **Dual-Core Task Separation (RP2040; the STM32 runs both in one loop):**
-  - **Core 0 (USB & Host Interface):** Runs the TinyUSB device stack (`tud_task`), emits standard USB HID Power Device reports (`ACPresent`, `Charging`, `Discharging`, `RemainingCapacity`, `RunTimeToEmpty`, `Voltage`, `ShutdownImminent`), and handles the CDC interactive command-line interface.
-  - **Core 1 (Sensors & Power State Machine):** Runs high-rate ADC sampling (100 Hz) with Exponential Moving Average (EMA) filtering for `V_BAT`, `V_BUS_IN` and `V_OUT` (temperature is not read on RP2040). Runs the power state machine: a 45-second shutdown countdown, then HALTED with the 5 V rail left on; when mains returns it pulses the Pi's `PWR_BTN`.
+- **One loop on both MCUs:** TinyUSB (`tud_task`), the CDC command line and the HID Power Device reports (`ACPresent`, `Charging`, `Discharging`, `RemainingCapacity`, `RunTimeToEmpty`, `Voltage`, `ShutdownImminent`) run alongside a 10 ms control tick. The tick polls the BQ25798 over I2C at 10 Hz (`src/bq25798.c`, shared by both boards) and runs the power state machine: a 45-second shutdown countdown, then HALTED with the 5 V rail left on; when mains returns it pulses the Pi's `PWR_BTN`. A 1 s hardware watchdog resets a hung loop.
 - **Standards target:** USB-IF HID Power Device Class v1.0. Host recognition (`upower`, `NUT`, macOS, Windows) has not been tested, and the usage IDs need checking (#5).
 
 ---
@@ -27,14 +25,15 @@ firmware/
 ├── include/
 │   ├── tusb_config.h           # TinyUSB configuration (HID + CDC)
 │   ├── usb_descriptors.h       # HID Power Device report structures & endpoint defs
-│   ├── telemetry.h             # ADC definitions, SoC calculations, and simulation hooks
+│   ├── telemetry.h             # telemetry struct and simulation hooks
 │   ├── power_mgr.h             # State machine, GPIOs, and 45s shutdown countdown and wake-by-power-button
-│   ├── gauge.h                 # Coulomb-counting fuel gauge (STM32)
+│   ├── gauge.h                 # Coulomb-counting fuel gauge
 │   └── cli.h                   # CDC serial command-line interface
 ├── src/
-│   ├── main.c                  # Core 0 & Core 1 scheduling, TinyUSB callbacks
+│   ├── main.c                  # main loop, watchdog, TinyUSB callbacks
+│   ├── bq25798.c               # BQ25798 charger driver (I2C), both boards
 │   ├── usb_descriptors.c       # USB HID report descriptor and composite descriptors
-│   ├── telemetry.c             # ADC filtering, 2S Li-ion OCV lookup, simulation engine
+│   ├── telemetry.c             # BQ25798 polling (host: OCV lookup), simulation engine
 │   ├── power_mgr.c             # Power state transitions, 5V rail control, auto-reboot
 │   └── cli.c                   # Serial terminal command parser
 └── tests/
@@ -42,7 +41,7 @@ firmware/
     ├── test_gauge.c            # Unit tests for gauge.h
     ├── sim_cli_runner.c        # Interactive desktop CLI simulator
     └── mock/tusb.h             # TinyUSB mock header for host builds
-stm32/                          # hw-v2 port: Makefile, board.{c,h}, bq25798.c, linker script
+stm32/                          # hw-v2 port: Makefile, board.{c,h}, linker script
 ```
 
 ---
@@ -94,7 +93,7 @@ make        # build/fw.bin; needs arm-none-eabi-gcc with newlib
 ```
 
 An empty chip boots ST's USB DFU ROM. Flash with `make flash` (dfu-util). After that, `reboot-bootloader` jumps back to the ROM.
-Single core: the 10 ms control tick runs in the USB loop, and the charger's own ADC replaces the RP2040 dividers.
+Same loop and BQ25798 driver as the RP2040; only `board.c` (clocks, GPIO, I2C1, USB, IWDG) differs.
 
 ---
 

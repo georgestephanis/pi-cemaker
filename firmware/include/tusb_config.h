@@ -22,6 +22,9 @@
 #endif
 
 #define CFG_TUD_ENDPOINT0_SIZE  64
+#ifndef CFG_TUSB_RHPORT0_MODE
+#define CFG_TUSB_RHPORT0_MODE   OPT_MODE_DEVICE
+#endif
 
 //--------------------------------------------------------------------
 // DEVICE CONFIGURATION

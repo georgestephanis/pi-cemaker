@@ -56,15 +56,15 @@ make deps && make            # build/fw.bin
 make flash                   # dfu-util
 ```
 
-CI (`.github/workflows/firmware.yml`) runs the host tests and the STM32 build. There is no linter config. Board DRC/ERC runs in `hw/export.sh` and `hw-v2/export.sh`.
+CI (`.github/workflows/firmware.yml`) runs the host tests, the STM32 build and the RP2040 UF2 build. There is no linter config. Board DRC/ERC runs in `hw/export.sh` and `hw-v2/export.sh`.
 
 ## 4. Code map and gotchas
 
-- `power_mgr.c`: 7-state machine ticked every 10 ms. The 45 s shutdown countdown always completes and ends in HALTED with the rail still on; mains return then pulses PWR_BTN. A manual cut (CLI `powercut`) holds until `poweron`.
-- `telemetry.c`: RP2040 uses an OCV lookup on loaded terminal voltage (#4) and reads only 3 of 4 ADC channels; STM32 uses `gauge.h` (coulomb counting, OCV re-anchor at rest). `BATTERY_DESIGN_CAP_MAH` is 3000.
+- `power_mgr.c`: 7-state machine ticked every 10 ms. The 45 s shutdown countdown always completes and ends in HALTED with the rail still on; mains return then pulses PWR_BTN. A manual cut (CLI `powercut`) holds until `poweron` or a reset (a watchdog reset turns the rail back on).
+- `telemetry.c`: both boards poll the BQ25798 (`src/bq25798.c`) and use `gauge.h` (coulomb counting, OCV re-anchor at rest); the host build keeps an OCV lookup for the simulator. `BATTERY_DESIGN_CAP_MAH` is 3000.
 - `usb_descriptors.c`: HID usage IDs are suspect (#5). Do not add features on top without checking the USB-IF tables.
-- `main.c`: HID report built in two places and they already differ (`tud_hid_get_report_cb` omits Fault and the shutdown-pending ShutdownImminent); keep them in sync or refactor into one builder. On RP2040, core 1 shares unsynchronised state with core 0 (#14 proposes removing core 1); STM32 is single core.
-- RP2040 pin map lives in `power_mgr.h` and `telemetry.h`: GP15 EN, GP14 PWR_BTN, GP16/17/18 LEDs, GP19 button, GP26–29 ADC (unused on the `hw/` board, which has I2C on GP0/GP1). STM32 pins (PB12 EN, PB11 PWR_BTN, PB0/1/2 LEDs, PB10 button, I2C1 on PB6/PB7) are in the `BOARD_STM32` branch of `power_mgr.h`. The `POC_MODULAR` build inverts EN polarity.
+- `main.c`: HID report built in two places and they already differ (`tud_hid_get_report_cb` omits Fault and the shutdown-pending ShutdownImminent); keep them in sync or refactor into one builder. Both MCUs run one loop with a 1 s watchdog; I2C reads block it for ~2 ms.
+- RP2040 pin map lives in `power_mgr.h` and `telemetry.h`: GP15 EN, GP14 PWR_BTN, GP16/17/18 LEDs, GP19 button, I2C0 on GP0/GP1. STM32 pins (PB12 EN, PB11 PWR_BTN, PB0/1/2 LEDs, PB10 button, I2C1 on PB6/PB7) are in the `BOARD_STM32` branch of `power_mgr.h`. The `POC_MODULAR` build inverts EN polarity.
 - Host vs device code is split with `#if PICO_ON_DEVICE`. Keep host builds compiling and tests passing.
 
 ## 5. Working rules

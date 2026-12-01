@@ -127,8 +127,29 @@ void board_init(void) {
     NVIC_EnableIRQ(USB_UCPD1_2_IRQn);
 }
 
+// IWDG from the 32 kHz LSI: /32 = 1 kHz, reload 1000 = 1 s. Once started it can't be stopped.
+void board_watchdog_start(void) {
+    RCC->APBENR1 |= RCC_APBENR1_DBGEN;
+    DBG->APBFZ1 |= DBG_APB_FZ1_DBG_IWDG_STOP;  // freeze it at a breakpoint, like the RP2040's pause_on_debug
+    IWDG->KR = 0xCCCC;  // start (also turns on the LSI)
+    IWDG->KR = 0x5555;  // unlock PR/RLR
+    IWDG->PR = 3;
+    IWDG->RLR = 1000;
+    while (IWDG->SR) {}
+    IWDG->KR = 0xAAAA;
+}
+
+void board_watchdog_kick(void) { IWDG->KR = 0xAAAA; }
+
 // Jump to the ROM bootloader (USB DFU) at 0x1FFF0000. (verify on hardware)
 void board_enter_dfu(void) {
+    // The IWDG keeps running in the bootloader. Stretch it to its ~32 s maximum (/256, 4095) for the flash.
+    // ponytail: DFU idle past that resets back into the app, which is harmless.
+    IWDG->KR = 0x5555;
+    IWDG->PR = 6;
+    IWDG->RLR = 4095;
+    while (IWDG->SR) {}
+    IWDG->KR = 0xAAAA;
     USB_DRD_FS->BCDR &= ~USB_BCDR_DPPU;  // drop off the bus so the host re-enumerates
     for (volatile uint32_t i = 0; i < 640000; i++) {}  // ~20 ms
     __disable_irq();

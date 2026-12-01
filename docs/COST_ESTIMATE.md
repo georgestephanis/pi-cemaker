@@ -23,18 +23,18 @@ Prices are for one board's worth when ordering parts for about 5 to 10 boards. A
 | Part | Refs | `hw/` | `hw-v2/` | Notes |
 |---|---|---|---|---|
 | BQ25798RQMR charger | U2 | $3.00–4.00 | $3.00–4.00 | Most expensive IC |
-| MCU | U4 | $0.80–1.00 (RP2040) | $2.50–3.50 (STM32G0B1CBT6) | |
+| MCU | U4 | $0.80–1.00 (RP2040) | $1.50–2.50 (STM32G0B1CBT6) | Matches [`hw-v2/DESIGN.md`](../hw-v2/DESIGN.md#cost) |
 | W25Q16JVSSIQ flash + 12 MHz crystal | U6, Y1 | $0.40–0.60 | — | The STM32 has its own flash and runs from HSI48 |
 | HUSB238 PD sink | U1 | $0.30–0.50 | — | hw-v2 uses the STM32's UCPD |
 | TPS565208 5 V buck | U3 | $0.25–0.40 | $0.25–0.40 | |
 | MCP1703A 3.3 V LDO | U7 | $0.35–0.50 | $0.35–0.50 | |
-| USBLC6-2SC6, 2N7002, AO3401A ×2 | U5, Q1–Q3 | $0.15 | $0.20 | |
+| USBLC6-2SC6, 2N7002 (+ AO3401A ×2 on hw-v2) | U5, Q1 (+ Q2, Q3) | $0.10 | $0.20 | |
 | SRP7028A inductors ×2 | L1, L2 | $1.00–1.50 | $1.00–1.50 | |
 | USB-C receptacles ×2 (TYPE-C-31-M-12) | J1, J2 | $0.40–0.60 | $0.40–0.60 | |
 | Keystone 1042 18650 holders ×2 | BT1, BT2 | $6.00–7.00 | $6.00–7.00 | Most expensive line. Generic SMD 18650 holders cost about $0.50 each but don't match the footprint. |
 | Buttons, headers, JST VH, NTC, LEDs | | $1.00–1.50 | $0.80–1.30 | |
 | Resistors and capacitors (~50) | | $0.50–1.00 | $0.40–0.80 | MLCCs over 10 µF make up most of this |
-| **Parts total** | | **~$14–18** | **~$15–20** | About $8–11 without the battery holders |
+| **Parts total** | | **~$14–18** | **~$14–18** | About $8–11 without the battery holders. The two BOMs come out roughly even. |
 
 ### Cells
 
@@ -47,20 +47,20 @@ A 2S pack with its own BMS and a JST VH lead costs about the same. Very cheap ce
 
 | Item | 5 boards | 100 boards |
 |---|---|---|
-| Setup and stencil | $10–35 | $10–35 |
+| Setup and stencils, both sides | $50–70 | $50–70 |
 | Extended-part loading fees (~8–12 non-basic parts at ~$3 each) | $25–35 | $25–35 |
 | Solder joints (~250–300 per board) | ~$2–3 | ~$40–50 |
-| Hand-soldered through-hole headers (J3, J4, J6) | $0–5 | $10–30 |
+| Through-hole connectors (J3, J4; plus J6 on hw-v2) | $0–5 | $10–30 |
 
-Setup costs $10 on the economic line and $25–35 on the standard line. The 0.4 mm-pitch VQFN BQ25798 and the 0.5 mm USB-C
-footprints may need the standard line. To save the THT fee, leave the pin headers off and solder them yourself.
+BT1, BT2 and TH1 are on the bottom side, so the board needs double-sided assembly. That rules out the cheap economic line.
+The standard line charges about $25–35 setup per side. The Keystone 1042 is usually not a stocked JLCPCB part, so expect
+global-sourcing or consigned-parts fees, or hand-solder the holders. To save the THT fee, leave J3, J4 and J6 off and solder them yourself.
 
 ## Totals
 
 | | 5 assembled boards | 100 assembled boards |
 |---|---|---|
-| `hw/` (RP2040) | ~$160–230 (**~$32–46 each**) | ~$1,400–1,900 (**~$14–19 each**) |
-| `hw-v2/` (STM32G0B1) | ~$170–240 (**~$34–48 each**) | ~$1,500–2,000 (**~$15–20 each**) |
+| `hw/` (RP2040) or `hw-v2/` (STM32G0B1) | ~$165–240 (**~$33–48 each**) | ~$1,450–1,950 (**~$15–20 each**) |
 | Plus cells | +$12–24 per board | +$10–20 per board |
 
 **What drives the cost:**

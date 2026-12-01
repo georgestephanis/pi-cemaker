@@ -25,7 +25,7 @@ gh issue list --label review
 
 ```
 docs/        ARCHITECTURE, HARDWARE_DESIGN, USB_HID_UPS_SPEC,
-             FIRMWARE_ROADMAP, CRITICAL_CONSIDERATIONS
+             FIRMWARE_ROADMAP, CRITICAL_CONSIDERATIONS, COST_ESTIMATE
 firmware/    CMakeLists.txt, include/ (incl. gauge.h), src/{main,usb_descriptors,telemetry,power_mgr,cli,bq25798}.c,
              tests/{test_hid_and_power.c, test_gauge.c, sim_cli_runner.c, mock/tusb.h},
              stm32/{Makefile, board.{c,h}, stm32g0b1.ld}

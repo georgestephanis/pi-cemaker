@@ -4,13 +4,17 @@ Same flow as hw/build.py, but every part is through-hole or 1206 and the hard pa
 modules on 0.1" headers. The PCB is the source of truth: nets are assigned here and schematic.py derives
 the schematic from it. See DESIGN.md for the circuit.
 """
-import heapq, math, os, re
+import heapq, math, os, re, sys
 import numpy as np
 import pcbnew as K
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/"
-STEM = "pi-ups-mod"
+# Two variants. Pro (default): Adafruit HUSB238 + INA238 and a Pololu buck on module footprints.
+# Budget (`build.py budget`): generic modules (CH224K/IP2721 trigger, INA226, Mini560) on wires to screw terminals,
+# since their pinouts vary by seller.
+BUDGET = "budget" in sys.argv[1:]
+STEM = "pi-ups-mod" + ("-budget" if BUDGET else "")
 mm = K.FromMM
 def V(x, y): return K.VECTOR2I(mm(x), mm(y))
 def xy(p): return (K.ToMM(p.x), K.ToMM(p.y))
@@ -23,6 +27,7 @@ FP = {
     "led": ("LED_THT", "LED_D3.0mm"),
     "to92": ("Package_TO_SOT_THT", "TO-92_Inline_Wide"),
     "tb2": ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"),
+    "tb3": ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"),
     "tb4": ("TerminalBlock_Phoenix", "TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal"),
     "do201": ("Diode_THT", "D_DO-201AD_P15.24mm_Horizontal"),
     "do41": ("Diode_THT", "D_DO-41_SOD81_P10.16mm_Horizontal"),
@@ -112,22 +117,33 @@ GP = {1: "SDA", 2: "SCL", 19: "PWRBTN_DRV", 20: "EN_DRV", 21: "LED1", 22: "LED2"
 GP.update({n: "GND" for n in (3, 8, 13, 18, 23, 28, 33, 38)})
 place("Module", "A1", "Pico", PX, PY, 0, {str(k): v for k, v in GP.items()}, "RaspberryPi_Pico_Common_THT")
 
-# ---------------------------------------------------------------- M1: USB-C PD trigger (Adafruit HUSB238 #5807), set to 12 V
-module("M1", "HUSB238 PD", 41, 1, 20.32, 23.5,
-       [("1", 2.54, 2.54, "SDA"), ("2", 5.08, 2.54, "SCL"), ("3", 7.62, 2.54, "VIN"), ("4", 12.70, 2.54, "GND"),
-        ("5", 15.24, 2.54, None), ("6", 17.78, 2.54, None),
-        ("3", 8.36, 4.57, "VIN", 1.2), ("4", 11.86, 4.57, "GND", 1.2)],   # its screw-terminal holes share the current
-       [("SDA", 2.54, 8), ("SCL", 5.08, 8), ("VOUT", 8.0, 9), ("GND", 12.2, 9), ("D-", 15.24, 8), ("D+", 17.78, 8)])
+if BUDGET:   # any 12 V USB-C trigger board (or a 12 V barrel supply) on two wires
+    place("tb2", "J1", "12V IN", 45, 8, 0, {"1": "VIN", "2": "GND"})
+else:
+    # ---------------------------------------------------------------- M1: USB-C PD trigger (Adafruit HUSB238 #5807), set to 12 V
+    module("M1", "HUSB238 PD", 41, 1, 20.32, 23.5,
+           [("1", 2.54, 2.54, "SDA"), ("2", 5.08, 2.54, "SCL"), ("3", 7.62, 2.54, "VIN"), ("4", 12.70, 2.54, "GND"),
+            ("5", 15.24, 2.54, None), ("6", 17.78, 2.54, None),
+            ("3", 8.36, 4.57, "VIN", 1.2), ("4", 11.86, 4.57, "GND", 1.2)],   # its screw-terminal holes share the current
+           [("SDA", 2.54, 8), ("SCL", 5.08, 8), ("VOUT", 8.0, 9), ("GND", 12.2, 9), ("D-", 15.24, 8), ("D+", 17.78, 8)])
 
-# ---------------------------------------------------------------- M2: pack current + voltage (Adafruit INA238 #6349), high side
-module("M2", "INA238", 65, 1, 25.4, 20.32,
-       [("1", 3.81, 2.54, "+3V3"), ("2", 6.35, 2.54, "GND"), ("3", 8.89, 2.54, "SCL"), ("4", 11.43, 2.54, "SDA"),
-        ("5", 13.97, 2.54, None), ("6", 16.51, 2.54, "BAT"), ("7", 19.05, 2.54, "PACK"), ("8", 21.59, 2.54, None),
-        ("6", 9.20, 16.38, "BAT", 1.2), ("5", 12.70, 16.38, None, 1.2), ("7", 16.20, 16.38, "PACK", 1.2)],
-       [("VIN", 3.81, 6), ("GND", 6.35, 6), ("SCL", 8.89, 6), ("SDA", 11.43, 6), ("VBUS", 13.97, 6.5),
-        ("IN-", 16.51, 6), ("IN+", 19.05, 6), ("ALRT", 21.59, 6.5)])
-# VBUS left open: the module's VBUS jumper (closed by default) ties it to IN+, so it reads the pack. Wiring it to IN-
-# as well would short the shunt.
+if BUDGET:   # generic INA226 board: shunt and VBUS on J7, I2C on J8. Fit a 10 mOhm shunt, not the common R100.
+    place("tb3", "J7", "INA226 power", 68, 8, 0, {"1": "PACK", "2": "BAT", "3": "BAT"})
+    place("Connector_PinHeader_2.54mm", "J8", "INA226 I2C", 69, 18, 90, {"1": "+3V3", "2": "GND", "3": "SCL", "4": "SDA"},
+          "PinHeader_1x04_P2.54mm_Vertical")
+    # I2C pull-ups: pro gets them from the Adafruit module; generic INA226 boards may not have any. Omit if yours does.
+    two("r", "R11", "4.7k", 84, 18, 90, "SDA", "+3V3")
+    two("r", "R12", "4.7k", 87, 18, 90, "SCL", "+3V3")
+else:
+    # ---------------------------------------------------------------- M2: pack current + voltage (Adafruit INA238 #6349), high side
+    module("M2", "INA238", 65, 1, 25.4, 20.32,
+           [("1", 3.81, 2.54, "+3V3"), ("2", 6.35, 2.54, "GND"), ("3", 8.89, 2.54, "SCL"), ("4", 11.43, 2.54, "SDA"),
+            ("5", 13.97, 2.54, None), ("6", 16.51, 2.54, "BAT"), ("7", 19.05, 2.54, "PACK"), ("8", 21.59, 2.54, None),
+            ("6", 9.20, 16.38, "BAT", 1.2), ("5", 12.70, 16.38, None, 1.2), ("7", 16.20, 16.38, "PACK", 1.2)],
+           [("VIN", 3.81, 6), ("GND", 6.35, 6), ("SCL", 8.89, 6), ("SDA", 11.43, 6), ("VBUS", 13.97, 6.5),
+            ("IN-", 16.51, 6), ("IN+", 19.05, 6), ("ALRT", 21.59, 6.5)])
+    # VBUS left open: the module's VBUS jumper (closed by default) ties it to IN+, so it reads the pack. Wiring it to IN-
+    # as well would short the shunt.
 # J4: 2S pack with its own BMS. VH (10 A), not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 place("Connector_JST", "J4", "2S pack", 104, 18, 90, {"1": "GND", "2": "PACK"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
 
@@ -142,11 +158,15 @@ two("do201", "D2", "SB560", 78, 34.5, 180, "VBUCK", "BAT")
 
 # ---------------------------------------------------------------- M4: 5 V buck (Pololu D36V50F5, 5.5 A), on the diode-OR
 # Pinout from Pololu's dimension drawing: VOUT, GND, VIN, VRP along the edge, both rows; EN / PG at the end column.
-module("M4", "D36V50F5", 66, 38, 25.4, 25.4,
-       [(n, x, y, net_) for n, x, net_ in (("1", 6.35, "+5V"), ("2", 8.89, "GND"), ("2", 11.43, "GND"),
-                                            ("3", 13.97, "VBUCK"), ("4", 16.51, None)) for y in (1.27, 3.81)]
-       + [("5", 19.05, 1.27, "BUCK_EN"), ("6", 19.05, 3.81, None)],
-       [("VOUT", 6.35, 7), ("GND", 10.16, 7), ("VIN", 13.97, 7), ("VRP", 16.51, 7), ("EN/PG", 19.05, 7.5)])
+if BUDGET:   # Mini560 Pro 5 V / 5 A (or any buck with an active-high EN), on four wires
+    place("tb4", "J9", "5V buck", 68, 52, 0, {"1": "VBUCK", "2": "GND", "3": "+5V", "4": "BUCK_EN"})
+    two("r", "R10", "100k", 88, 47, 90, "BUCK_EN", "V5LDO")   # holds EN high in case the module's EN has no pull-up
+else:
+    module("M4", "D36V50F5", 66, 38, 25.4, 25.4,
+           [(n, x, y, net_) for n, x, net_ in (("1", 6.35, "+5V"), ("2", 8.89, "GND"), ("2", 11.43, "GND"),
+                                                ("3", 13.97, "VBUCK"), ("4", 16.51, None)) for y in (1.27, 3.81)]
+           + [("5", 19.05, 1.27, "BUCK_EN"), ("6", 19.05, 3.81, None)],
+           [("VOUT", 6.35, 7), ("GND", 10.16, 7), ("VIN", 13.97, 7), ("VRP", 16.51, 7), ("EN/PG", 19.05, 7.5)])
 # Q1 pulls EN low to cut the Pi's 5 V (GP15 high). The 100k keeps it off, so a dead or unflashed Pico leaves the Pi powered.
 place("to92", "Q1", "2N7000", 95, 47, 0, {"1": "GND", "2": "EN_DRV", "3": "BUCK_EN"})
 two("r", "R5", "100k", 103.7, 47, 90, "EN_DRV", "GND")
@@ -181,7 +201,7 @@ for i, (x, y) in enumerate(HOLES):
     place("MountingHole", f"H{i + 1}", "M2.5", x, y, 0, None, "MountingHole_2.7mm_M2.5")
 
 def silk(s, x, y, size=1.0): text(b, s, x, y, size)
-silk("Pi-cemaker UPS mod v0.1", 55, 56, 1.0)
+silk("Pi-cemaker UPS mod " + ("budget" if BUDGET else "pro") + " v0.1", 55, 56, 1.0)
 
 def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Returns its silk bbox.
     svg = open(os.path.join(HERE, "..", "docs", "logo.svg")).read()
@@ -207,11 +227,15 @@ def group(label, refs, m=0.3):
     t.SetPosition(V(x1, max(y1 - 0.15, 0.9))); b.Add(t)
 group("CHARGER: TP5100, SET BRIDGED (2S)", ["J5"])
 # Terminal pin names: J5 has two GND slots next to BAT, and J6 goes to the Pi with no other polarity mark.
-for ref, names, dy in (("J5", ("VIN", "GND", "BAT", "GND"), 1.2), ("J6", ("+5V", "GND"), -1.2)):
+TERMS = [("J5", ("VIN", "GND", "BAT", "GND"), 1.2), ("J6", ("+5V", "GND"), -1.2)]
+if BUDGET:
+    TERMS += [("J1", ("+12V", "GND"), 1.2), ("J7", ("IN+", "IN-", "VBUS"), 1.2), ("J8", ("VCC", "GND", "SCL", "SDA"), 1.2),
+              ("J9", ("VIN", "GND", "VOUT", "EN"), -1.2)]
+for ref, names, dy in TERMS:
     fp = b.FindFootprintByReference(ref); bb = fp.GetBoundingBox(False)
     y = K.ToMM(bb.GetBottom() if dy > 0 else bb.GetTop()) + dy
     for pad in fp.Pads():
-        text(b, names[int(pad.GetNumber()) - 1], K.ToMM(pad.GetPosition().x), y, 1.0)
+        text(b, names[int(pad.GetNumber()) - 1], K.ToMM(pad.GetPosition().x), y, 1.0 if fp.GetValue() != "INA226 I2C" else 0.7)   # 0.1" header: smaller
 group("DIODE-OR", ["D1", "D2"])
 group("PICO 5V", ["U1", "C3", "C4", "D3"])
 group("PI PWR BTN", ["Q2", "R6", "J3"])
@@ -465,7 +489,7 @@ for f in sorted(b.GetFootprints(), key=lambda f: (body[f.GetReference()][2] - bo
         t.SetVisible(False); hidden.append(f.GetReference())
 if hidden: print("  refs hidden (no room):", " ".join(hidden))
 
-out = os.path.join(HERE, "pi-ups-mod.kicad_pcb")
+out = os.path.join(HERE, STEM + ".kicad_pcb")
 b.Save(out)
 # DRC reads its rules from the project file, and BOARD() doesn't write one: without it kicad-cli checks KiCad's
 # 0.2 mm defaults instead of the 0.25 mm this board routes at.
@@ -474,7 +498,7 @@ with open(out[:-3] + "pro", "w") as fh:
     json.dump({"board": {"design_settings": {"rules": {"min_clearance": CLEAR, "min_track_width": SIG_W,
                "min_hole_clearance": 0.2, "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3}}},
                "net_settings": {"classes": [{"name": "Default", "clearance": CLEAR, "track_width": SIG_W,
-               "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": "pi-ups-mod.kicad_pro", "version": 1}}, fh, indent=1)
+               "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": STEM + ".kicad_pro", "version": 1}}, fh, indent=1)
 # M4's four GND pins sit in a 2x2 block walled in by the 5 V and VIN tracks: one spoke each, plus the block itself, is plenty,
 # and a thermal (not a solid pour) keeps them solderable with an ordinary iron.
 with open(out[:-3] + "dru", "w") as fh:
@@ -486,10 +510,12 @@ import csv, itertools
 MPN = {"Pico": "SC0915 (Pico) / SC1631 (Pico 2)", "HUSB238 PD": "Adafruit 5807", "INA238": "Adafruit 6349",
        "D36V50F5": "Pololu 4091", "SB560": "SB560", "1N5819": "1N5819", "L78L05": "L78L05ACZ", "2N7000": "2N7000",
        "2S pack": "B2P-VH", "TP5100": "TP5100 2S module + MKDS 1,5/4-5,08", "5V to Pi": "MKDS 1,5/2-5,08",
-       "button": "6x6 mm tact", "PWR_BTN": "2.54 mm 1x2 header"}
+       "button": "6x6 mm tact", "12V IN": "MKDS 1,5/2-5,08 + CH224K/IP2721 12 V trigger",
+       "INA226 power": "MKDS 1,5/3-5,08 + INA226 module (10 mOhm shunt)", "INA226 I2C": "2.54 mm 1x4 header",
+       "5V buck": "MKDS 1,5/4-5,08 + Mini560 Pro 5 V", "PWR_BTN": "2.54 mm 1x2 header"}
 parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H"),
                key=lambda t: (t[0], t[1]))
-with open(os.path.join(HERE, "pi-ups-mod-bom.csv"), "w", newline="") as fh:
+with open(os.path.join(HERE, STEM + "-bom.csv"), "w", newline="") as fh:
     wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])
     for (val, fpid), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1])):
         refs = [g[2] for g in grp]

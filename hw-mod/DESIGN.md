@@ -133,12 +133,12 @@ for a USB-C output had Rd fitted (sink-only) and were rated ≤ 1.5 A, so the te
   (~10 W) is ~38 W, so it is marginal at peak even with the TP5100 at 1 A (2 A adds another ~10 W). A 15 V
   contract (45 W) has room: the input divider handles up to 20 V (2.6 V at GP27). Check the HUSB238 jumper options for 15 V.
 - **Standby drain:** the L78L05 and Pico draw ~30 mA from the pack while the Pi is off, about 0.25 W.
-- **Board size:** 110 × 64 mm, just over the 100 × 100 mm budget tier at most fabs.
+- **Board size:** pro is 110 × 64 mm, just over the 100 × 100 mm budget tier at most fabs. Budget is 100 × 64 mm, inside it.
 - **D36V50F5 pin order (verify)** before the first order.
 
 ## Layout
 
-110 × 64 mm, 2 layers, M2.5 holes in the corners. Pico on the left with its USB at the top edge.
+110 × 64 mm (budget: 100 × 64 mm, with the right-hand column moved 10 mm left), 2 layers, M2.5 holes in the corners. Pico on the left with its USB at the top edge.
 PD and battery modules along the top, the diode-OR and buck in the middle and bottom right, the Pi
 outputs (J6, J3) and the Pico's supply on the right edge. Power nets route at 1.8 mm and neck down at
 1206 pads. GND is poured on both layers and stitched. Every module footprint and the J5/J6 terminals have their pin names in silk.

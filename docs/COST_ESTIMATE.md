@@ -111,14 +111,14 @@ That table is the **pro** board. The **budget** board (`build.py budget`) wires 
 
 | Item | Per board, 5 boards | Per board, 100 boards | Notes |
 |---|---|---|---|
-| Bare PCB (same size) | $2–3 | $0.40–0.60 | |
+| Bare PCB (100 × 64 mm, inside the 100 × 100 mm tier) | $1–2 | $0.30–0.50 | |
 | 12 V USB-C trigger (CH224K / IP2721) | ~$1 | ~$0.60 | Or a 12 V barrel supply |
 | INA226 module, 10 mΩ shunt | ~$2 | ~$1.50 | Not the R100 version |
 | Mini560 Pro 5 V / 5 A buck | ~$2 | ~$1.50 | |
 | Raspberry Pi Pico / Pico 2 | $4–5 | $4–5 | A pin-compatible clone saves ~$2 |
 | TP5100, diodes, TO-92s | ~$2.50–3.50 | ~$1.80 | As above |
 | Screw terminals, headers, button, LEDs, 1206s | ~$3–4 | ~$2 | Three more terminals than pro |
-| **Total per board** | **~$17–21** | **~$12–14** | Plus a 2S pack and shipping |
+| **Total per board** | **~$16–20** | **~$12–14** | Plus a 2S pack and shipping |
 
 **What drives the cost:** on pro, the Pololu buck is about 60 % of the total. On budget, the Pico is.
 The budget buck costs about a third to half of the battery runtime (see `hw-mod/DESIGN.md`, "Variants").

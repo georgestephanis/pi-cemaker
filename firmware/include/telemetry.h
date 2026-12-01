@@ -8,20 +8,6 @@
 extern "C" {
 #endif
 
-// Hardware pin definitions for RP2040 ADC
-#define ADC_PIN_VBAT            26 // ADC0 (GPIO 26) - Battery voltage divider
-#define ADC_PIN_VBUS_IN         27 // ADC1 (GPIO 27) - Input voltage divider
-#define ADC_PIN_VOUT            28 // ADC2 (GPIO 28) - 5.1V output divider
-#define ADC_PIN_TEMP            29 // ADC3 (GPIO 29) - 10k NTC Thermistor
-
-// Resistor divider ratios (scaled for 0 - 3.0V ADC input range with 3.3V reference)
-// V_BAT (max 8.4V): 100k / 33k divider -> scale factor ~ 4.030
-#define VBAT_DIVIDER_RATIO      4.030f
-// V_BUS_IN (max 21V): 100k / 15k divider -> scale factor ~ 7.667
-#define VBUS_DIVIDER_RATIO      7.667f
-// V_OUT (nominal 5.1V, max 6V): 100k / 100k divider -> scale factor ~ 2.000
-#define VOUT_DIVIDER_RATIO      2.000f
-
 // Battery limits for 2S Li-ion
 #define BATTERY_MAX_MV          8400 // 4.20V per cell
 #define BATTERY_NOMINAL_MV      7400 // 3.70V per cell

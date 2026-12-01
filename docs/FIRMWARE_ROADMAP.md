@@ -21,7 +21,7 @@ This document outlines the software architecture, toolchain, state machine, and 
 
 ## 2. Firmware Architecture & Dual-Core Allocation
 
-Planned split. Implemented today: core 1 runs telemetry and the state machine on RP2040 only; there is no watchdog, no inter-core FIFO and no `calibrate`/`reboot` command. The STM32 build is single core.
+The original dual-core plan below was dropped (#14). Both builds now run one loop: `tud_task`, CDC, HID reports and a 10 ms control tick, with a 1 s hardware watchdog. There is no `calibrate` command.
 
 ```text
  ┌──────────────────────────────────────┐  ┌──────────────────────────────────────┐
@@ -67,10 +67,9 @@ Planned split. Implemented today: core 1 runs telemetry and the state machine on
 ### Phase 2: Sensor & Hardware Telemetry (In Progress 🟡)
 - **Goal:** Real-time ADC oversampling and I2C power monitoring integration on prototype hardware.
 - **Actions:**
-  - Implemented 100 Hz ADC sampling and Exponential Moving Average (EMA) filtering for `V_BAT`, `V_BUS_IN`, `V_OUT` (RP2040). The NTC is not sampled.
-  - Implemented 2S Li-ion open-circuit voltage (OCV) State-of-Charge (SoC) lookup curve.
-  - STM32 (hw-v2): BQ25798 I2C driver (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Charge settings (VREG, ICHG, IINDPM) are not written yet.
-  - RP2040 (hw/): BQ25798 I2C driver not written; the board has no ADC dividers.
+  - 2S Li-ion OCV SoC lookup (host simulator only).
+  - STM32 (hw-v2): BQ25798 I2C driver (`src/bq25798.c`) (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Charge settings (VREG, ICHG, IINDPM) are not written yet.
+  - RP2040 (hw/): the same BQ25798 driver on I2C0 (GP0/GP1). The ADC divider code is gone.
 
 ### Phase 3: Hardware Bring-Up & Power Path Validation
 - **Goal:** Flash firmware onto the first Pi-cemaker prototype PCB.

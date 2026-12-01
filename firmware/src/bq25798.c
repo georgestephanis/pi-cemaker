@@ -1,8 +1,24 @@
-// bq25798.c: BQ25798 at 0x6B on I2C1. Register map from the TI datasheet (SLUSE22). (verify on hardware)
-#include "board.h"
+// bq25798.c: BQ25798 at 0x6B. Register map from the TI datasheet (SLUSE22). (verify on hardware)
+#include "bq25798.h"
 #include "gauge.h"
 
 #define BQ 0x6B
+
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+#include "hardware/i2c.h"
+#include "hardware/gpio.h"
+
+// hw/: I2C0 on GP0 (SDA) / GP1 (SCL), 4.7k board pull-ups. 10 ms timeout per transfer, like the STM32 side.
+bool board_i2c_read(uint8_t addr, uint8_t reg, uint8_t *buf, unsigned n) {
+    return i2c_write_timeout_us(i2c0, addr, &reg, 1, true, 10000) == 1
+        && i2c_read_timeout_us(i2c0, addr, buf, n, false, 10000) == (int)n;
+}
+
+bool board_i2c_write(uint8_t addr, uint8_t reg, uint8_t val) {
+    uint8_t b[2] = {reg, val};
+    return i2c_write_timeout_us(i2c0, addr, b, 2, false, 10000) == 2;
+}
+#endif
 
 static gauge_t s_gauge;
 static bool s_gauge_ok;
@@ -10,6 +26,15 @@ static bool s_gauge_ok;
 static int16_t be16(const uint8_t *p) { return (int16_t)(p[0] << 8 | p[1]); }
 
 void bq25798_init(void) {
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+    static bool s_bus;
+    if (!s_bus) {
+        i2c_init(i2c0, 100000);
+        gpio_set_function(0, GPIO_FUNC_I2C);
+        gpio_set_function(1, GPIO_FUNC_I2C);
+        s_bus = true;
+    }
+#endif
     uint8_t r;
     if (board_i2c_read(BQ, 0x10, &r, 1)) board_i2c_write(BQ, 0x10, r & ~0x07);  // WATCHDOG off: no register reset after 40 s
     if (board_i2c_read(BQ, 0x14, &r, 1)) board_i2c_write(BQ, 0x14, r | 0x20);   // EN_IBAT: sense discharge current too
@@ -29,7 +54,7 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     t->v_bat_mv       = be16(adc + 10);
     t->current_bat_ma = be16(adc + 2);
     t->temp_c         = be16(adc + 16) / 2;  // ponytail: BQ die temperature (0.5 °C/bit), not the cell. TS (REG3F) is a % of REGN.
-    t->v_out_mv       = 0;                   // ponytail: v2 has no 5 V sense divider
+    t->v_out_mv       = 0;                   // ponytail: neither board has a 5 V sense divider
     t->current_out_ma = 0;                   // ponytail: no 5 V shunt either; runtime comes from IBAT
 
     if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH, t->v_bat_mv); s_gauge_ok = true; }

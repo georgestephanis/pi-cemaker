@@ -91,8 +91,8 @@ for data only. The Pi's own USB-C then needs a separate power feed.
 | BQ25798 ACDRV1/2, SDRV | to GND / open | No input FETs, no ship FET |
 
 Planned: firmware writes the full charge setup (VREG 8.4 V, ICHG, IINDPM, ADC enable) over I2C at boot.
-Today only the STM32 build (`firmware/stm32/bq25798.c`) talks to the BQ25798, and it only turns the
-watchdog off and enables IBAT and the ADC. The RP2040 build has no I2C driver yet. The pins only set safe power-up defaults.
+Today both builds share `firmware/src/bq25798.c`, which only turns the charger watchdog off and enables
+IBAT and the ADC. The pins set safe power-up defaults.
 
 ## Pin map (RP2040)
 
@@ -108,11 +108,11 @@ watchdog off and enables IBAT and the ADC. The RP2040 build has no I2C driver ye
 
 GP14–19 match `firmware/include/power_mgr.h`. Q1 (an N-FET) pulls PWR_BTN low when GP14 is high.
 `power_mgr.c` already drives GP14 high for a press, so no firmware change is needed. The ADC pins
-GP26–29 are unused, because telemetry comes over I2C. The RP2040 firmware still reads them, so it needs a BQ25798 driver before it reports real values on this board.
+GP26–29 are unused, because telemetry comes over I2C.
 
 ## MCU choice
 
-The RP2040 stays for v1. It runs the existing TinyUSB HID firmware (plus the BQ25798 driver it still needs) and is cheap. Its
+The RP2040 stays for v1. It runs the existing TinyUSB HID firmware and is cheap. Its
 I2C covers the BQ25798 and HUSB238. Costs: it needs external flash (U6) and a crystal (Y1), and it
 draws tens of mA awake. 3V3 comes from SYS, so that draw hits the pack only when mains is absent.
 There is no sleep mode yet. Add dormant mode when on-battery drain matters.

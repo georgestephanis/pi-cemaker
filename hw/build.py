@@ -187,9 +187,11 @@ place("sw", "SW1", "button", 78, 32, 90, {"1": "BTN", "2": "GND"})
 # ---------------------------------------------------------------- cells: fit EITHER J4 (wired 2S pack) OR BT1+BT2
 # Holders go on the back, under the electronics. Both on the same nets; fitting both puts two packs in parallel.
 def back(fp): fp.Flip(fp.GetPosition(), K.FLIP_DIRECTION_TOP_BOTTOM); return fp
-back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"}))
-back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "GND"}))
-back(place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric"))
+def dnp(fp):  # optional, hand-fitted: off the PCBA BOM and pos file
+    fp.SetDNP(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True); return fp
+dnp(back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"})))
+dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "GND"})))
+place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric")  # top: keeps PCBA single-sided
 # J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 # TH1 stays fitted and then reads board temperature, not the cells'.
 place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
@@ -557,7 +559,7 @@ MPN = {"HUSB238": "HUSB238_002DD", "BQ25798": "BQ25798RQMR", "TPS565208": "TPS56
        "2N7002": "2N7002", "12MHz": "ABM8-12.000MHZ-B2-T", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
        "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG",
        "BOOTSEL": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB"}
-parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H"),
+parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H" and not f.IsDNP()),
                key=lambda t: (t[0], t[1]))
 with open(os.path.join(HERE, "pi-ups-bom.csv"), "w", newline="") as fh:
     wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])

@@ -69,7 +69,7 @@ for data only. The Pi's own USB-C then needs a separate power feed.
   the same make and batch. The charger stops at 8.4 V for the pack, not per cell, so cells can
   drift. ponytail: add a 2S balancer (and a 2S protector such as HY2120) when cells come unmatched.
   KiCad's stock library has no 2S protector symbol.
-- **No fuel gauge IC.** Firmware (STM32 build only so far) counts coulombs from BQ25798 IBAT and corrects to the open-circuit
+- **No fuel gauge IC.** Firmware (both builds) counts coulombs from BQ25798 IBAT and corrects to the open-circuit
   voltage at rest (`firmware/include/gauge.h`). Upgrade: MAX17205 class.
 - **Shutdown threshold.** The buck has a maximum duty of about 85 %, so 5.1 V out needs SYS ≥ ~6.2 V
   under load. Intended: firmware asks the Pi to shut down at 3.3 V/cell loaded (6.6 V). Today it asserts ShutdownImminent at SoC ≤ 5 %, which on the RP2040's loaded-OCV table is about 6.2 V. BQ25798 VSYSMIN and

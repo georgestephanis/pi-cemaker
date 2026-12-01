@@ -91,7 +91,7 @@ static void handle_command(char* cmd) {
         cli_puts("\r\nAvailable commands:\r\n");
         cli_puts("  status            - Print real-time voltages, SoC, and power state\r\n");
         cli_puts("  sim on            - Enable software simulation mode\r\n");
-        cli_puts("  sim off           - Disable simulation mode (return to real ADC)\r\n");
+        cli_puts("  sim off           - Disable simulation mode (return to BQ25798 telemetry)\r\n");
         cli_puts("  sim ac <0|1>      - Simulate AC power loss (0) or connect (1)\r\n");
         cli_puts("  sim soc <0-100>   - Set simulated battery charge percentage\r\n");
         cli_puts("  shutdown          - Initiate clean OS shutdown sequence (45s window)\r\n");

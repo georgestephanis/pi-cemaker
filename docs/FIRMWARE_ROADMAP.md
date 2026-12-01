@@ -65,7 +65,7 @@ The original dual-core plan below was dropped (#14). Both builds now run one loo
   - See [`firmware/README.md`](../firmware/README.md) for build and simulation details.
 
 ### Phase 2: Sensor & Hardware Telemetry (In Progress 🟡)
-- **Goal:** Real-time ADC oversampling and I2C power monitoring integration on prototype hardware.
+- **Goal:** BQ25798 I2C power monitoring integration on prototype hardware.
 - **Actions:**
   - 2S Li-ion OCV SoC lookup (host simulator only).
   - STM32 (hw-v2): BQ25798 I2C driver (`src/bq25798.c`) (watchdog off, ADC on, telemetry at 10 Hz) and a coulomb-counting gauge (`gauge.h`). Charge settings (VREG, ICHG, IINDPM) are not written yet.

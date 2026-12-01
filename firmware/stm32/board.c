@@ -129,6 +129,8 @@ void board_init(void) {
 
 // IWDG from the 32 kHz LSI: /32 = 1 kHz, reload 1000 = 1 s. Once started it can't be stopped.
 void board_watchdog_start(void) {
+    RCC->APBENR1 |= RCC_APBENR1_DBGEN;
+    DBG->APBFZ1 |= DBG_APB_FZ1_DBG_IWDG_STOP;  // freeze it at a breakpoint, like the RP2040's pause_on_debug
     IWDG->KR = 0xCCCC;  // start (also turns on the LSI)
     IWDG->KR = 0x5555;  // unlock PR/RLR
     IWDG->PR = 3;

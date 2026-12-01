@@ -15,7 +15,7 @@ pack with its own BMS on J4 (JST VH). Fit one, never both.
 | `build.py` | Source of truth. Places parts, assigns nets, routes, pours GND, writes the board and BOM. |
 | `schematic.py` | Writes `pi-ups-v2.kicad_sch` from the board and checks KiCad's netlist of it matches. |
 | `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. Runs twice: the PCBA board, then `pi-ups-v2-kit` (`build.py kit`). |
-| `pi-ups-v2.kicad_pcb`, `pi-ups-v2.kicad_pro`, `pi-ups-v2.kicad_sch`, `pi-ups-v2-bom.csv`, `pi-ups-v2-pos.csv`, `pi-ups-v2-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-v2-F_Cu.svg`, `pi-ups-v2-B_Cu.svg` | Generated. Don't hand-edit. |
+| `pi-ups-v2.kicad_pcb`, `pi-ups-v2.kicad_pro`, `pi-ups-v2.kicad_sch`, `pi-ups-v2-bom.csv`, `pi-ups-v2-pos.csv`, `pi-ups-v2{,-kit}-jlc-bom.csv` and `-jlc-cpl.csv` (JLCPCB assembly upload: LCSC numbers, pos-file parts only), `pi-ups-v2-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-v2-F_Cu.svg`, `pi-ups-v2-B_Cu.svg` | Generated. Don't hand-edit. |
 | `pi-ups-v2-kit.*`, `pi-ups-v2-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
 
 ## Kit board

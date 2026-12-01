@@ -27,7 +27,7 @@ firmware/
 │   ├── usb_descriptors.h       # HID Power Device report structures & endpoint defs
 │   ├── telemetry.h             # telemetry struct and simulation hooks
 │   ├── power_mgr.h             # State machine, GPIOs, and 45s shutdown countdown and wake-by-power-button
-│   ├── gauge.h                 # Coulomb-counting fuel gauge (STM32)
+│   ├── gauge.h                 # Coulomb-counting fuel gauge
 │   └── cli.h                   # CDC serial command-line interface
 ├── src/
 │   ├── main.c                  # main loop, watchdog, TinyUSB callbacks

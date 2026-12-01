@@ -8,6 +8,7 @@ Qty,Value,Footprint,MPN,Refs
 2,2N7000,TO-92_Inline_Wide,2N7000,Q2 Q1
 1,2S pack,JST_VH_B2P-VH_1x02_P3.96mm_Vertical,B2P-VH,J4
 1,330n,C_1206_3216Metric,,C3
+2,4.7k,R_1206_3216Metric,,R12 R11
 1,5V buck,"TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal","MKDS 1,5/4-5,08 + Mini560 Pro 5 V",J9
 1,5V to Pi,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal","MKDS 1,5/2-5,08",J6
 1,INA226 I2C,PinHeader_1x04_P2.54mm_Vertical,2.54 mm 1x4 header,J8

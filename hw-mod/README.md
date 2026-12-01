@@ -13,7 +13,7 @@ through-hole or 1206, so it can be built with a soldering iron: no QFNs, no refl
 That is the **pro** board, `pi-ups-mod`. The **budget** board, `pi-ups-mod-budget`, has the same layout but
 replaces the three Adafruit/Pololu modules with screw terminals for generic ones wired on short leads: any
 12 V USB-C trigger (J1), an INA226 with a 10 mΩ shunt (J7, J8) and a Mini560 Pro 5 V buck (J9). Its modules
-cost about $8 instead of about $65, at roughly 25–30 % less battery runtime. See DESIGN.md, "Variants".
+cost about $8 instead of about $65, at roughly a third to half less battery runtime. See DESIGN.md, "Variants".
 
 See [DESIGN.md](DESIGN.md) for the circuit, prices, differences from `hw/` and the firmware follow-ups.
 **Check the D36V50F5 pin order against the module before soldering (verify).**
@@ -50,5 +50,7 @@ any DRC error, unconnected item or ERC error.
 **Budget board:** wire the modules instead of plugging them in (step 2), and set them up first:
 - Trigger: set it to 12 V (solder jumper or resistor, per the seller) and check with a meter before wiring J1.
 - INA226: check it has a 10 mΩ (R010) shunt; swap in a 2512 10 mΩ resistor if it came with R100.
-  Wire its VIN+/VIN−/VBUS to J7 and VCC/GND/SCL/SDA to J8 by the module's own labels.
+  If the board links VBUS to IN+ (jumper or trace), cut it: J7 ties VBUS to IN−, and the link would short the shunt.
+  Solder the J7 wires to the shunt pads (the header pins can't carry ~4 A), and VCC/GND/SCL/SDA to J8 by the module's labels.
+  If the module has its own I2C pull-ups, leave R11/R12 off.
 - Buck: set or check 5.1 V out before wiring J9, then wire VIN, GND, VOUT and EN.

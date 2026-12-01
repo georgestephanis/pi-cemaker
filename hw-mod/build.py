@@ -131,6 +131,9 @@ if BUDGET:   # generic INA226 board: shunt and VBUS on J7, I2C on J8. Fit a 10 m
     place("tb3", "J7", "INA226 power", 68, 8, 0, {"1": "PACK", "2": "BAT", "3": "BAT"})
     place("Connector_PinHeader_2.54mm", "J8", "INA226 I2C", 69, 18, 90, {"1": "+3V3", "2": "GND", "3": "SCL", "4": "SDA"},
           "PinHeader_1x04_P2.54mm_Vertical")
+    # I2C pull-ups: pro gets them from the Adafruit module; generic INA226 boards may not have any. Omit if yours does.
+    two("r", "R11", "4.7k", 84, 18, 90, "SDA", "+3V3")
+    two("r", "R12", "4.7k", 87, 18, 90, "SCL", "+3V3")
 else:
     # ---------------------------------------------------------------- M2: pack current + voltage (Adafruit INA238 #6349), high side
     module("M2", "INA238", 65, 1, 25.4, 20.32,
@@ -139,8 +142,8 @@ else:
             ("6", 9.20, 16.38, "BAT", 1.2), ("5", 12.70, 16.38, None, 1.2), ("7", 16.20, 16.38, "PACK", 1.2)],
            [("VIN", 3.81, 6), ("GND", 6.35, 6), ("SCL", 8.89, 6), ("SDA", 11.43, 6), ("VBUS", 13.97, 6.5),
             ("IN-", 16.51, 6), ("IN+", 19.05, 6), ("ALRT", 21.59, 6.5)])
-# VBUS left open: the module's VBUS jumper (closed by default) ties it to IN+, so it reads the pack. Wiring it to IN-
-# as well would short the shunt.
+    # VBUS left open: the module's VBUS jumper (closed by default) ties it to IN+, so it reads the pack. Wiring it to IN-
+    # as well would short the shunt.
 # J4: 2S pack with its own BMS. VH (10 A), not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 place("Connector_JST", "J4", "2S pack", 104, 18, 90, {"1": "GND", "2": "PACK"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
 

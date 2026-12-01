@@ -121,4 +121,4 @@ That table is the **pro** board. The **budget** board (`build.py budget`) wires 
 | **Total per board** | **~$17–21** | **~$12–14** | Plus a 2S pack and shipping |
 
 **What drives the cost:** on pro, the Pololu buck is about 60 % of the total. On budget, the Pico is.
-The budget buck costs about 25–30 % of battery runtime (see `hw-mod/DESIGN.md`, "Variants").
+The budget buck costs about a third to half of the battery runtime (see `hw-mod/DESIGN.md`, "Variants").

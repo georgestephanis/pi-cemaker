@@ -38,3 +38,4 @@ hw/*.rpt
 hw-v2/*.rpt
 hw-mod/gerbers/
 hw-mod/*.rpt
+hw-mod/gerbers-budget/

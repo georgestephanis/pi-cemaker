@@ -6,6 +6,24 @@ Every part is through-hole or 1206, so an ordinary soldering iron is enough. No 
 derives the schematic. `export.sh` runs DRC, ERC, gerbers, BOM, pos and renders.
 Claims marked **(verify)** have not been checked against the part in hand yet.
 
+## Variants
+
+`build.py` makes two boards from one layout. Everything except the three modules below is shared: the Pico,
+TP5100 on J5, diode-OR, Pico supply, Q1/Q2, ADC dividers, LEDs, J3, J4 and J6.
+
+| | **pro**: `pi-ups-mod` (`build.py`) | **budget**: `pi-ups-mod-budget` (`build.py budget`) |
+|---|---|---|
+| USB-C PD trigger | M1 Adafruit HUSB238 footprint, I2C contract readout | J1 "12V IN" terminal: any 12 V trigger (CH224K, IP2721, under $1) or a 12 V barrel supply |
+| Pack monitor | M2 Adafruit INA238 footprint, 15 mΩ shunt | J7 (IN+, IN−, VBUS) + J8 (VCC, GND, SCL, SDA) to a generic INA226 board. **Fit a 10 mΩ shunt:** the common R100 tops out at 0.8 A |
+| 5 V buck | M4 Pololu D36V50F5, 5.5–50 V in | J9 (VIN, GND, VOUT, EN) to a Mini560 Pro 5 V / 5 A. R10 (100k to the Pico's 5 V) holds EN high in case the module has no pull-up **(verify EN polarity: high or open = run)** |
+| Battery runtime | Down to ~6.6 V cutoff | Mini560 needs ~2 V headroom, so it sags below ~7.4 V on the pack: about 25–30 % less runtime. Cut off at ~7.2 V |
+| Modules, per board | ~$65 | ~$8 |
+
+The budget board takes the generic modules on short wires because their pinouts vary by seller. Any buck with an
+active-high or open-on EN fits J9: a Pololu D36V50F5 there gives budget wiring with pro runtime.
+
+The sections below describe the pro board; on budget read J1/J7/J8/J9 for M1/M2/M4.
+
 ## What the board does
 
 ```
@@ -79,8 +97,10 @@ Rough total: **~$75 per board** at single-unit prices, most of it the Pololu buc
 4. **AC present:** read from GP27 (ADC1), threshold ~9 V, instead of BQ25798 VBUS.
 5. **Low-battery cutoff:** shut the Pi down at ~6.6 V on the pack. Below ~6 V the buck runs out of headroom
    (pack − 0.45 V diode − dropout).
-6. **Pico 2 (RP2350):** needs its own build target (`PICO_BOARD=pico2`). The pin map is the same.
-7. GP14 (PWR_BTN, high = press), GP16–18 (LEDs) and GP19 (button) match `hw/` and need no change.
+6. **Budget board:** an INA226 driver instead (0x40, 2.5 µV shunt / 1.25 mV bus LSB, CALIBRATION for 10 mΩ),
+   no HUSB238 on the bus, and the cutoff at ~7.2 V. Same pins otherwise.
+7. **Pico 2 (RP2350):** needs its own build target (`PICO_BOARD=pico2`). The pin map is the same.
+8. GP14 (PWR_BTN, high = press), GP16–18 (LEDs) and GP19 (button) match `hw/` and need no change.
 
 ## Pin map (Pico)
 

@@ -10,6 +10,11 @@ through-hole or 1206, so it can be built with a soldering iron: no QFNs, no refl
 - A Pololu D36V50F5 5 V / 5.5 A buck. Its output goes to a screw terminal (J6) that you wire to the Pi's GPIO 5V/GND.
 - J4, a JST VH socket for a 2S pack that has its own BMS, and J3, the Pi 5 PWR_BTN header. Both are kept from `hw/`.
 
+That is the **pro** board, `pi-ups-mod`. The **budget** board, `pi-ups-mod-budget`, has the same layout but
+replaces the three Adafruit/Pololu modules with screw terminals for generic ones wired on short leads: any
+12 V USB-C trigger (J1), an INA226 with a 10 mΩ shunt (J7, J8) and a Mini560 Pro 5 V buck (J9). Its modules
+cost about $8 instead of about $65, at roughly 25–30 % less battery runtime. See DESIGN.md, "Variants".
+
 See [DESIGN.md](DESIGN.md) for the circuit, prices, differences from `hw/` and the firmware follow-ups.
 **Check the D36V50F5 pin order against the module before soldering (verify).**
 
@@ -18,9 +23,9 @@ See [DESIGN.md](DESIGN.md) for the circuit, prices, differences from `hw/` and t
 | File | What |
 |---|---|
 | `build.py` | Source of truth. Places parts and module footprints, assigns nets, routes, pours GND, writes the board, BOM and DRC rules. |
-| `schematic.py` | Writes `pi-ups-mod.kicad_sch` from the board and checks that KiCad's netlist of it matches. |
+| `schematic.py` | Writes `pi-ups-mod{,-budget}.kicad_sch` from the board and checks that KiCad's netlist of it matches. |
 | `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. |
-| `pi-ups-mod.kicad_pcb`, `.kicad_pro`, `.kicad_dru`, `.kicad_sch`, `-bom.csv`, `-pos.csv`, `-gerbers.zip`, `-schematic.pdf`, `render-*.png`, `pi-ups-mod-*_Cu.svg` | Generated. Don't hand-edit. |
+| `pi-ups-mod{,-budget}.kicad_pcb`, `.kicad_pro`, `.kicad_dru`, `.kicad_sch`, `-bom.csv`, `-pos.csv`, `-gerbers.zip`, `-schematic.pdf`, `render{,-budget}-*.png`, `*_Cu.svg` | Generated. Don't hand-edit. |
 
 ## Build
 
@@ -41,3 +46,9 @@ any DRC error, unconnected item or ERC error.
 4. Wire the TP5100 to J5: VIN, GND, BAT+ and BAT−. Then wire J6 to the Pi's GPIO pins 2/4 (5V) and 6 (GND).
 5. Check polarity before connecting the Pi.
 6. On the Pi, set `usb_max_current_enable=1` in `config.txt`.
+
+**Budget board:** wire the modules instead of plugging them in (step 2), and set them up first:
+- Trigger: set it to 12 V (solder jumper or resistor, per the seller) and check with a meter before wiring J1.
+- INA226: check it has a 10 mΩ (R010) shunt; swap in a 2512 10 mΩ resistor if it came with R100.
+  Wire its VIN+/VIN−/VBUS to J7 and VCC/GND/SCL/SDA to J8 by the module's own labels.
+- Buck: set or check 5.1 V out before wiring J9, then wire VIN, GND, VOUT and EN.

@@ -97,6 +97,14 @@ so keep added devices clear of 0x6B.
 - **EN** is the 5 V buck enable (PB12, 10k pull-up). Pulling it low drops the Pi's 5 V, but only while the
   firmware leaves PB12 as an input. Otherwise the MCU fights it.
 
+## Status block (bottom edge, optional)
+
+D1–D3 and SW1 sit on the bottom edge, so a case slot or light pipe can show the LEDs and reach the button.
+The block is optional. If you leave off D1–D3, R22–R24 and SW1, the board works the same: the LED pins drive
+nothing, and PB10's internal pull-up reads the missing button as never pressed. The Pi still gets state over USB,
+and BTN on J7 takes a case-mounted button. The parts stay fitted by default: they cost a few cents and they're the
+only sign of life during bring-up. Delete their lines from the BOM and pos file to order a board without them.
+
 J3, J6 and J7 are do-not-place: they're off the PCBA BOM and pos file. Solder on a header, or solder wires straight
 to the holes.
 

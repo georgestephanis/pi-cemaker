@@ -33,7 +33,7 @@ GP15 → buck EN (10k pull-up to 3V3)   GP14 → Q1 → J3 Pi PWR_BTN
 | MCU | RP2040 + W25Q16 + 12 MHz crystal, U4/U6/Y1 | Same chip as the existing firmware (TinyUSB HID). |
 | 3V3 | MCP1703A-3302 (SOT-23-3), U7 | 16 V in, 2 µA Iq. Runs from SYS, so it is always on. |
 | USB ESD | USBLC6-2SC6, U5 | On J2 D+/D-. |
-| Cells | **Either** 2 × Keystone 1042 18650 holders on the back (BT1/BT2) **or** J4, a JST VH 2-pin for a wired 2S pack with its own BMS | Fit one, never both: both would put two packs in parallel. Holders need **protected** cells. VH, not XH: a Pi 5 can pull ~4 A from the pack. |
+| Cells | **Either** 2 × Keystone 1042 18650 holders on the back (BT1/BT2, marked DNP: fit by hand) **or** J4, a JST VH 2-pin for a wired 2S pack with its own BMS | Fit one, never both: both would put two packs in parallel. Holders need **protected** cells. VH, not XH: a Pi 5 can pull ~4 A from the pack. |
 
 The repo's `hardware/` docs list MP2762A, TPS55289, HY2120/HY2212 and TPS70933. This generator
 uses the set above instead, and only this folder describes it. Pick one set before fab.
@@ -87,7 +87,7 @@ for data only. The Pi's own USB-C then needs a separate power feed.
 | HUSB238 VSET / ISET | R1 / R2 to GND | Requested voltage (12 V) and current (3 A) |
 | BQ25798 PROG | R4 to GND | 2S, 1.5 MHz power-up default. **The charge voltage at power-up depends on this.** |
 | BQ25798 ILIM_HIZ | R5/R6 divider from REGN | Input current limit cap |
-| BQ25798 TS | R7/R8 + TH1 (10k NTC on the back, at the cells' ends) | JEITA window. With a J4 pack it reads board temperature, not the cells'. |
+| BQ25798 TS | R7/R8 + TH1 (10k NTC on the top, so PCBA stays single-sided) | JEITA window. It reads board temperature, not the cells'. Required: without it TS reads cold and charging stops. |
 | BQ25798 ACDRV1/2, SDRV | to GND / open | No input FETs, no ship FET |
 
 At boot the firmware writes the charge setup over I2C: VREG 8.4 V, ICHG 1.5 A, IINDPM 3 A (ILIM_HIZ still caps it), ADC on, and input-source auto-detect off because D+/D- float.

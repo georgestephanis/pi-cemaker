@@ -4,7 +4,7 @@ A 2S 18650 UPS for a Raspberry Pi. One USB-C cable from J2 to the Pi carries 5.1
 Over that link the RP2040 reports battery voltage, percent, charging, input present and runtime as a
 USB HID Power Device. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
 
-Power it from **either** two protected 18650s in the holders on the back (BT1, BT2) **or** a wired 2S
+Power it from **either** two protected 18650s in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
 pack with its own BMS on J4 (JST VH). Fit one, never both.
 
 ## Files

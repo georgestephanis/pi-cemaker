@@ -200,6 +200,18 @@ for i, (x, y) in enumerate(HOLES):
 
 silk("Pi-cemaker UPS v0.1", 70, 53, 1.5)
 
+def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Returns its silk bbox.
+    svg = open(os.path.join(HERE, "..", "docs", "logo.svg")).read()
+    xs, ys = [], []
+    for w, pts in re.findall(r'stroke-width="([\d.]+)" points="([^"]+)"', svg):
+        p = [(x0 + float(x), y0 + float(y)) for x, y in (q.split(",") for q in pts.split())]
+        for (x1, y1), (x2, y2) in zip(p, p[1:]):
+            s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_SEGMENT); s.SetStart(V(x1, y1)); s.SetEnd(V(x2, y2))
+            s.SetLayer(K.F_SilkS); s.SetWidth(mm(float(w))); b.Add(s)
+        xs += [x for x, _ in p]; ys += [y for _, y in p]
+    return (min(xs), min(ys), max(xs), max(ys))
+LOGO = logo(6.0, 2.0)   # top-left corner, clear of H1 and the PD IN block on both boards
+
 # Function boxes: a silk outline around each block's courtyards, labelled above its top-left corner.
 # ponytail: plain bounding rectangles, so a box can cross a neighbour's part where blocks interleave.
 FPS = {f.GetReference(): f for f in b.GetFootprints()}
@@ -497,7 +509,7 @@ def bbox(it):
     r = it.GetBoundingBox(); return (K.ToMM(r.GetLeft()), K.ToMM(r.GetTop()), K.ToMM(r.GetRight()), K.ToMM(r.GetBottom()))
 def grow(a, c): return (min(a[0], c[0]), min(a[1], c[1]), max(a[2], c[2]), max(a[3], c[3]))
 def hit(a, c): return a[0] < c[2] + GAP_ and c[0] < a[2] + GAP_ and a[1] < c[3] + GAP_ and c[1] < a[3] + GAP_
-body, crt, obst = {}, {}, [bbox(t) for t in b.GetDrawings() if t.GetLayer() == K.F_SilkS and isinstance(t, K.PCB_TEXT)]
+body, crt, obst = {}, {}, [bbox(t) for t in b.GetDrawings() if t.GetLayer() == K.F_SilkS and isinstance(t, K.PCB_TEXT)] + [LOGO]
 for f in b.GetFootprints():   # a ref may sit over a neighbour's courtyard, never its own
     hard = [bbox(p) for p in f.Pads()] + [bbox(g) for g in f.GraphicalItems() if g.GetLayer() == K.F_SilkS]
     crt[f.GetReference()] = [bbox(g) for g in f.GraphicalItems() if g.GetLayer() == K.F_CrtYd]

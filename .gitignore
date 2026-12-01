@@ -32,8 +32,8 @@ venv/
 conversation-log.jsonl
 
 # hw/export.sh outputs that are rebuilt, not reviewed
-hw/gerbers/
-hw-v2/gerbers/
+hw/gerbers*/
+hw-v2/gerbers*/
 hw/*.rpt
 hw-v2/*.rpt
 hw-mod/gerbers/

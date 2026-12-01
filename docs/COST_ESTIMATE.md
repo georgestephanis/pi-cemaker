@@ -77,7 +77,7 @@ costs a little more than the figures above. Module prices are the makers' own si
 | Item | Per board, 5 boards | Per board, 100 boards | Notes |
 |---|---|---|---|
 | Bare PCB (110 × 64 mm, 2-layer, HASL) | $2–3 ($8–15 per lot of 5) | $0.40–0.60 ($40–60 per lot) | Plus $15–30 / $30–60 shipping per order |
-| Pololu D36V50F5 5 V 5.5 A buck (#4091) | $44.95 | ~$35–40 | Most of the cost. The D24V50F5 ($32.95, same footprint) is a cheaper option (verify). |
+| Pololu D36V50F5 5 V 5.5 A buck (#4091) | $44.95 | ~$35–40 | Most of the cost. The D24V50F5 ($32.95) is cheaper but has a different pinout and size, so it needs a footprint change. |
 | Adafruit INA238 (#6349) | $10.95 | $8.76 | |
 | Adafruit HUSB238 (#5807) | $5.95 | ~$4.80 | |
 | Raspberry Pi Pico / Pico 2 | $4–5 | $4–5 | |

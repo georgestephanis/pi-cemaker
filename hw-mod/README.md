@@ -36,7 +36,7 @@ any DRC error, unconnected item or ERC error.
 1. Fit the low parts first: 1206 resistors and caps, then the diodes, TO-92s, LEDs, button and terminals.
 2. Solder female headers for the Pico and the modules, so the modules can be swapped.
 3. Configure the modules before fitting them:
-   - On the HUSB238, set the 12 V jumper.
+   - On the HUSB238, cut the 5V jumper and bridge 12V. Then cut the 1A jumper for 3 A.
    - On the TP5100, bridge SET for 2S. For a Pi 5, remove one R100 to charge at 1 A.
 4. Wire the TP5100 to J5: VIN, GND, BAT+ and BAT−. Then wire J6 to the Pi's GPIO pins 2/4 (5V) and 6 (GND).
 5. Check polarity before connecting the Pi.

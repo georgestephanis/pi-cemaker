@@ -122,10 +122,12 @@ module("M1", "HUSB238 PD", 41, 1, 20.32, 23.5,
 # ---------------------------------------------------------------- M2: pack current + voltage (Adafruit INA238 #6349), high side
 module("M2", "INA238", 65, 1, 25.4, 20.32,
        [("1", 3.81, 2.54, "+3V3"), ("2", 6.35, 2.54, "GND"), ("3", 8.89, 2.54, "SCL"), ("4", 11.43, 2.54, "SDA"),
-        ("5", 13.97, 2.54, "BAT"), ("6", 16.51, 2.54, "BAT"), ("7", 19.05, 2.54, "PACK"), ("8", 21.59, 2.54, None),
-        ("6", 9.20, 16.38, "BAT", 1.2), ("5", 12.70, 16.38, "BAT", 1.2), ("7", 16.20, 16.38, "PACK", 1.2)],
+        ("5", 13.97, 2.54, None), ("6", 16.51, 2.54, "BAT"), ("7", 19.05, 2.54, "PACK"), ("8", 21.59, 2.54, None),
+        ("6", 9.20, 16.38, "BAT", 1.2), ("5", 12.70, 16.38, None, 1.2), ("7", 16.20, 16.38, "PACK", 1.2)],
        [("VIN", 3.81, 6), ("GND", 6.35, 6), ("SCL", 8.89, 6), ("SDA", 11.43, 6), ("VBUS", 13.97, 6.5),
         ("IN-", 16.51, 6), ("IN+", 19.05, 6), ("ALRT", 21.59, 6.5)])
+# VBUS left open: the module's VBUS jumper (closed by default) ties it to IN+, so it reads the pack. Wiring it to IN-
+# as well would short the shunt.
 # J4: 2S pack with its own BMS. VH (10 A), not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 place("Connector_JST", "J4", "2S pack", 104, 18, 90, {"1": "GND", "2": "PACK"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
 
@@ -204,6 +206,12 @@ def group(label, refs, m=0.3):
     t.SetHorizJustify(K.GR_TEXT_H_ALIGN_LEFT); t.SetVertJustify(K.GR_TEXT_V_ALIGN_BOTTOM)
     t.SetPosition(V(x1, max(y1 - 0.15, 0.9))); b.Add(t)
 group("CHARGER: TP5100, SET BRIDGED (2S)", ["J5"])
+# Terminal pin names: J5 has two GND slots next to BAT, and J6 goes to the Pi with no other polarity mark.
+for ref, names, dy in (("J5", ("VIN", "GND", "BAT", "GND"), 1.2), ("J6", ("+5V", "GND"), -1.2)):
+    fp = b.FindFootprintByReference(ref); bb = fp.GetBoundingBox(False)
+    y = K.ToMM(bb.GetBottom() if dy > 0 else bb.GetTop()) + dy
+    for pad in fp.Pads():
+        text(b, names[int(pad.GetNumber()) - 1], K.ToMM(pad.GetPosition().x), y, 1.0)
 group("DIODE-OR", ["D1", "D2"])
 group("PICO 5V", ["U1", "C3", "C4", "D3"])
 group("PI PWR BTN", ["Q2", "R6", "J3"])

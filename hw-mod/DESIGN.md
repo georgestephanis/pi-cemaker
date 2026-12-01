@@ -28,9 +28,9 @@ the TP5100 charges it and it terminates normally. When PD drops, D2 takes over w
 | Ref | Part | Price (1 / 100) | Notes |
 |---|---|---|---|
 | A1 | Raspberry Pi Pico or Pico 2 on 2×20 headers | $4 / $5 | Pico W also fits: the footprint keeps its antenna area clear of copper. |
-| M1 | Adafruit HUSB238 USB-C PD trigger, #5807 | $5.95 | Set 12 V with its jumper. Leave both current jumpers open for 3 A. I2C at 0x08 reads the contract, as on `hw/`. |
+| M1 | Adafruit HUSB238 USB-C PD trigger, #5807 | $5.95 | It ships with the 5V and 1A jumpers closed: **cut 5V and bridge 12V; cut 1A** (both current jumpers open = 3 A). I2C at 0x08 reads the contract, as on `hw/`. |
 | M2 | Adafruit INA238 power monitor, #6349 | $10.95 / $8.76 | 15 mΩ shunt, high side on the pack. I2C at 0x40. The INA228 (#5832, $14.95) is the same PCB and pinout, with an energy/charge accumulator. |
-| M4 | Pololu D36V50F5, 5 V 5.5 A buck, #4091 | $44.95 | 5.5–50 V in. EN has a 100k pull-up to VIN, so it is on unless Q1 pulls it low. **Pin order: check against the module's silkscreen before soldering (verify).** The board puts VOUT, GND, GND, VIN, VRP along both rows and EN/PG at the end. |
+| M4 | Pololu D36V50F5, 5 V 5.5 A buck, #4091 | $44.95 | 5.5–50 V in. EN has a 100k pull-up to VIN, so it is on unless Q1 pulls it low. **Pin order: check against the module's silkscreen before soldering (verify).** The HUSB238 and INA238 header orders are also unconfirmed **(verify)**. The board puts VOUT, GND, GND, VIN, VRP along both rows and EN/PG at the end. |
 | J5 + TP5100 | TP5100 2S Li-ion charger module, wired to a 4-way screw terminal | ~$1–2 | Bridge the SET pads for 2S (8.4 V). Needs ≥ 9 V in. 2 A as shipped; remove one of the two R100 sense resistors for 1 A. The pinout varies by seller, so it hangs on four short wires (VIN, GND, BAT+, BAT−). |
 | D1, D2 | SB560, 5 A 60 V Schottky, DO-201AD | $0.30 each | Diode-OR into the buck. |
 | U1, D3 | L78L05 (TO-92) + 1N5819 | $0.30 | The Pico's own 5 V, from VBUCK, so it stays up while the Pi's buck is off. |
@@ -57,7 +57,7 @@ Rough total: **~$75 per board** at single-unit prices, most of it the Pololu buc
 
 ## Battery telemetry
 
-- **Pack voltage:** INA238 VBUS, wired to BAT (the shunt's load side). 3.125 mV/LSB, 0–85 V.
+- **Pack voltage:** INA238 VBUS, tied to IN+ (the pack) by the module's VBUS jumper, closed by default. The board leaves the VBUS pin open. 3.125 mV/LSB, 0–85 V.
 - **Pack current:** the shunt sits between J4+ (VIN+) and BAT (VIN−). Positive = pack discharging into
   the diode-OR; negative = TP5100 charging it. With 15 mΩ and ADCRANGE=0 (±163.84 mV) the range is ±10.9 A.
   Set SHUNT_CAL for the chosen current LSB (datasheet eq. 2).
@@ -86,7 +86,7 @@ Rough total: **~$75 per board** at single-unit prices, most of it the Pololu buc
 
 | Pin | GPIO | Use |
 |---|---|---|
-| 1, 2 | GP0, GP1 | I2C0 SDA, SCL. Pull-ups (10k) are on the INA238 module. |
+| 1, 2 | GP0, GP1 | I2C0 SDA, SCL. The pull-ups (10k) are on the INA238 module; the HUSB238 has none. Check that an unpowered HUSB238 (no USB-C in) doesn't clamp the bus **(verify)**. |
 | 19 | GP14 | Q2 → J3 Pi PWR_BTN (high = press), 100k pull-down |
 | 20 | GP15 | Q1 → buck EN (high = Pi 5 V off), 100k pull-down |
 | 21, 22, 24 | GP16, GP17, GP18 | LEDs through 1k |
@@ -109,8 +109,9 @@ for a USB-C output had Rd fitted (sink-only) and were rated ≤ 1.5 A, so the te
 - **No fuse** on the pack or the input. Add an inline blade fuse in the J4 lead (~7.5 A).
 - **No charge enable:** the TP5100 charges whenever VIN ≥ 9 V. The Pico can't stop it.
 - **No NTC:** the TP5100 module has no TS input wired; rely on the pack's BMS for temperature.
-- **Power budget:** a 12 V / 3 A contract is 36 W. A busy Pi 5 (~27 W in) plus a 2 A charge (~19 W) is over
-  that. Set the TP5100 to 1 A for a Pi 5.
+- **Power budget:** a 12 V / 3 A contract is 36 W. A busy Pi 5 (~27 W in) plus D1 (~1 W) plus a 1 A charge
+  (~10 W) is ~38 W, so it is marginal at peak even with the TP5100 at 1 A (2 A adds another ~10 W). A 15 V
+  contract (45 W) has room: the input divider handles up to 20 V (2.6 V at GP27). Check the HUSB238 jumper options for 15 V.
 - **Standby drain:** the L78L05 and Pico draw ~30 mA from the pack while the Pi is off, about 0.25 W.
 - **Board size:** 110 × 64 mm, just over the 100 × 100 mm budget tier at most fabs.
 - **D36V50F5 pin order (verify)** before the first order.
@@ -120,4 +121,4 @@ for a USB-C output had Rd fitted (sink-only) and were rated ≤ 1.5 A, so the te
 110 × 64 mm, 2 layers, M2.5 holes in the corners. Pico on the left with its USB at the top edge.
 PD and battery modules along the top, the diode-OR and buck in the middle and bottom right, the Pi
 outputs (J6, J3) and the Pico's supply on the right edge. Power nets route at 1.8 mm and neck down at
-1206 pads. GND is poured on both layers and stitched. Every module footprint has its pin names in silk.
+1206 pads. GND is poured on both layers and stitched. Every module footprint and the J5/J6 terminals have their pin names in silk.

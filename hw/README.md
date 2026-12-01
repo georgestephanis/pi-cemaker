@@ -28,8 +28,7 @@ any DRC error, unconnected item or ERC error. Routing takes a few minutes.
 ## Firmware side
 
 `firmware/include/gauge.h` turns BQ25798 VBAT/IBAT readings into percent and runtime.
-Only the STM32 build (`firmware/stm32/`, for `hw-v2/`) uses it today. The RP2040 build has no BQ25798
-I2C driver yet, so on this board it does not report real battery values.
+Both builds use it, fed by the shared BQ25798 driver (`firmware/src/bq25798.c`, I2C0 on GP0/GP1 here).
 Test it with:
 
 ```bash

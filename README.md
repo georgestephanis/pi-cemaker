@@ -17,11 +17,11 @@
 
 Unlike traditional complex DIY or commercial UPS designs that require multi-board stacks, proprietary microcontrollers, and custom host background daemons, **Pi-cemaker** is engineered for radical simplicity:
 
-- **Single-Board Simplicity:** Everything (charger, protection, buck-boost converter, and MCU) lives on a single compact 2-layer or 4-layer PCB.
+- **Single-Board Simplicity:** Everything (charger, 5 V buck and MCU) lives on one 100 × 58 mm 2-layer PCB.
 - **Native USB HID UPS (Plug & Play):** Emulates standard USB HID Power Device Class (`0x84` / `0x85`). Linux (`upower`, `systemd-logind`, `NUT`) natively recognizes it as a system battery—giving you desktop battery status and automated clean shutdown out of the box with **zero software to install**.
 - **Ubiquitous Cells:** Uses two standard, user-replaceable 18650 cells in onboard clips (or an external 2S pack).
-- **True 27W Power Delivery:** Supplies a solid 5V @ 5A (25W) to the Raspberry Pi 5 to prevent under-voltage throttling and allow full 1.6A downstream USB peripheral support.
-- **Single RP2040 MCU:** Powered by the accessible, well-supported Raspberry Pi RP2040 (or RP2350), running open-source C/C++ firmware built on TinyUSB.
+- **5 V to the Pi 5:** 5.14 V from a TPS565208 buck. `hw/` advertises Type-C 3 A. `hw-v2/` has a USB PD source for the Pi 5's 5 V / 5 A mode (1.6 A downstream USB), but the PD policy isn't written yet.
+- **One MCU:** RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`), running open-source C firmware built on TinyUSB.
 
 ---
 
@@ -57,13 +57,14 @@ USB-C PD In (9–20V)                                             Raspberry Pi 5
 
 ## 📑 Project Documentation
 
-All design documentation lives in this `docs/` folder:
+Design documentation lives in [`docs/`](docs):
 
 1. [**System Architecture (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md) — Detailed block diagram, power path analysis, state machine, and power domain mapping.
 2. [**Hardware Design & Schematics (`docs/HARDWARE_DESIGN.md`)**](docs/HARDWARE_DESIGN.md) — Component selection (Integrated vs Discrete), schematic design guidelines, battery clips, thermal considerations, and BOM.
 3. [**USB HID UPS Specification (`docs/USB_HID_UPS_SPEC.md`)**](docs/USB_HID_UPS_SPEC.md) — USB HID Power Device (`0x84`) & Battery System (`0x85`) descriptor layout, Linux `upower`/`NUT` integration, and auto-shutdown sequences.
-4. [**Firmware Roadmap (`docs/FIRMWARE_ROADMAP.md`)**](docs/FIRMWARE_ROADMAP.md) — Firmware architecture, TinyUSB stack setup, ADC filtering, state estimation, and test harness.
+4. [**Firmware Roadmap (`docs/FIRMWARE_ROADMAP.md`)**](docs/FIRMWARE_ROADMAP.md) — Firmware architecture, TinyUSB stack setup, BQ25798 telemetry, coulomb-counting gauge, and test harness.
 5. [**Critical Considerations & Edge Cases (`docs/CRITICAL_CONSIDERATIONS.md`)**](docs/CRITICAL_CONSIDERATIONS.md) — The "zombie halt" and power-button wake, RPi 5 `config.txt` requirements, reverse-polarity protection, 2S balancing, and dormant deep sleep.
+6. [**Cost Estimate (`docs/COST_ESTIMATE.md`)**](docs/COST_ESTIMATE.md) — Rough fabrication, assembly and component costs for `hw/` and `hw-v2/`, at 5 and 100 boards.
 
 ---
 
@@ -72,14 +73,14 @@ All design documentation lives in this `docs/` folder:
 | Parameter | Specification | Notes |
 |---|---|---|
 | **Input Power** | USB-C PD (9V, 12V, 15V, 20V) | Negotiated via HUSB238 or integrated PD PHY |
-| **Output Power** | 5.1V @ 5.0A (up to 25.5W) | Fixed high-power profile for Raspberry Pi 5 |
+| **Output Power** | 5.14 V; 3 A on `hw/`, 5 A planned on `hw-v2/` | 5 A needs the hw-v2 PD source policy |
 | **Battery Configuration** | 2S1P (2× 18650 Li-ion cells) | 7.2V–7.4V nominal, 8.4V max charge, 6.0V cutoff |
 | **Switchover Time** | 0 ms (seamless) | Ideal diode / power-path topology |
 | **Runtime** | ~1.5 to 3.5 hours | Based on typical Pi 5 loads (5–12W) with 3000mAh cells |
 | **Microcontroller** | Raspberry Pi RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`) | Native USB on both |
 | **Host Protocol** | USB HID Power Device (Usage Page `0x84`) | Native kernel support on Linux / RPi OS / macOS |
 | **Auxiliary Port** | Virtual USB-CDC Serial COM port | For raw telemetry, CLI diagnostics, & firmware updates |
-| **Protection** | 2S BMS (Over-charge, over-discharge, short circuit) + Thermal | Hardware-level protection independent of MCU |
+| **Protection** | BQ25798 charge limits + cell NTC; no on-board BMS | Holders need protected 18650s; a J4 pack brings its own BMS |
 
 ---
 

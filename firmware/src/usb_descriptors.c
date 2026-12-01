@@ -1,5 +1,24 @@
 #include "tusb.h"
 #include "usb_descriptors.h"
+#include "telemetry.h"
+#include "power_mgr.h"
+
+void hid_build_ups_report(hid_ups_status_report_t *r) {
+    const telemetry_data_t *t = telemetry_get();
+    uint8_t s = UPS_STATUS_BATTERY_PRESENT;
+    if (t->ac_present)       s |= UPS_STATUS_AC_PRESENT;
+    if (t->charging)         s |= UPS_STATUS_CHARGING;
+    if (t->discharging)      s |= UPS_STATUS_DISCHARGING;
+    if (t->fully_charged)    s |= UPS_STATUS_FULLY_CHARGED;
+    if (t->low_battery_warn) s |= UPS_STATUS_BELOW_LIMIT;
+    if (t->shutdown_imminent || power_mgr_get_state() == PWR_STATE_SHUTDOWN_PENDING) s |= UPS_STATUS_SHUTDOWN_IMMINENT;
+    if (t->fault_overtemp || t->fault_undervoltage) s |= UPS_STATUS_FAULT;
+    r->report_id          = REPORT_ID_UPS_STATUS;
+    r->present_status     = s;
+    r->remaining_capacity = t->soc_pct;
+    r->run_time_to_empty  = t->runtime_secs;
+    r->voltage_mv         = t->v_bat_mv;
+}
 
 //--------------------------------------------------------------------+
 // HID Report Descriptor (USB-IF Power Device 0x84 / Battery System 0x85)

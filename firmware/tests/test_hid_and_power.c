@@ -99,6 +99,11 @@ void test_power_manager_state_machine(void) {
     power_mgr_tick(100);
     TEST_ASSERT(power_mgr_get_state() == PWR_STATE_SHUTDOWN_PENDING,
                 "State transitions to SHUTDOWN_PENDING at <= 5%");
+    hid_ups_status_report_t r;
+    hid_build_ups_report(&r);
+    TEST_ASSERT(r.report_id == REPORT_ID_UPS_STATUS && (r.present_status & UPS_STATUS_SHUTDOWN_IMMINENT)
+                && (r.present_status & UPS_STATUS_DISCHARGING) && r.remaining_capacity == 4,
+                "HID report flags ShutdownImminent, discharging and 4 %");
     TEST_ASSERT(power_mgr_get_countdown_remaining_ms() > 40000,
                 "Grace period starts at ~45 seconds");
 

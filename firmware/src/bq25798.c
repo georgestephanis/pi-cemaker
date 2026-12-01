@@ -39,6 +39,13 @@ void bq25798_init(void) {
     if (board_i2c_read(BQ, 0x10, &r, 1)) board_i2c_write(BQ, 0x10, r & ~0x07);  // WATCHDOG off: no register reset after 40 s
     if (board_i2c_read(BQ, 0x14, &r, 1)) board_i2c_write(BQ, 0x14, r | 0x20);   // EN_IBAT: sense discharge current too
     board_i2c_write(BQ, 0x2E, 0x80);                                             // ADC_EN, continuous, 15-bit
+    // D+/D- float on the board, so input-source detection would guess the limit. Turn it off and set it ourselves.
+    if (board_i2c_read(BQ, 0x11, &r, 1)) board_i2c_write(BQ, 0x11, r & ~0x40);  // AUTO_INDET_EN off
+    // Charge setup for the 2S 3000 mAh pack. 16-bit registers, high byte first, 10 mV / 10 mA per bit.
+    board_i2c_write(BQ, 0x01, 0x03); board_i2c_write(BQ, 0x02, 0x48);           // VREG  8400 mV
+    board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x96);           // ICHG  1500 mA (0.5C)
+    board_i2c_write(BQ, 0x06, 0x01); board_i2c_write(BQ, 0x07, 0x2C);           // IINDPM 3000 mA
+    // ponytail: EN_EXTILIM stays on, so the ILIM_HIZ resistor still caps IINDPM. PD-negotiated limits are not applied.
 }
 
 void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {

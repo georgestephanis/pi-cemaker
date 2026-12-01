@@ -90,9 +90,9 @@ for data only. The Pi's own USB-C then needs a separate power feed.
 | BQ25798 TS | R7/R8 + TH1 (10k NTC on the back, at the cells' ends) | JEITA window. With a J4 pack it reads board temperature, not the cells'. |
 | BQ25798 ACDRV1/2, SDRV | to GND / open | No input FETs, no ship FET |
 
-Planned: firmware writes the full charge setup (VREG 8.4 V, ICHG, IINDPM, ADC enable) over I2C at boot.
-Today both builds share `firmware/src/bq25798.c`, which only turns the charger watchdog off and enables
-IBAT and the ADC. The pins set safe power-up defaults.
+At boot the firmware writes the charge setup over I2C: VREG 8.4 V, ICHG 1.5 A, IINDPM 3 A (ILIM_HIZ still caps it), ADC on, and input-source auto-detect off because D+/D- float.
+Both builds share this in `firmware/src/bq25798.c`, which also turns the charger watchdog off and enables
+IBAT. Until the firmware runs, the pins set safe power-up defaults.
 
 ## Pin map (RP2040)
 

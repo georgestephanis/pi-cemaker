@@ -71,9 +71,9 @@ The 0.4 mm-pitch VQFN BQ25798 may need the standard line. To save the THT fee, l
 ## `-kit` boards (partial PCBA, finish by hand)
 
 `hw/export.sh` and `hw-v2/export.sh` also build `pi-ups-kit` and `pi-ups-v2-kit`. They have the same circuit and board size.
-The fab places the fine-pitch ICs (BQ25798, MCU, and the HUSB238 on `hw/`), both USB-C jacks, the crystal and the 0603 passives that sit beside them.
+The fab places the fine-pitch ICs (BQ25798, MCU, and the HUSB238 on `hw/`), both USB-C jacks, the crystal on `hw/` and the 0603 passives that sit beside them.
 The `-kit` pos file lists only those parts, and the `Fit` column in the `-kit` BOM marks each line `fab` or `hand`.
-The builder solders the rest: 25–35 0805 resistors and caps, the LEDs, the SOT-23 and SOIC parts, the inductors, the buttons and the connectors.
+The builder solders the rest: 25–35 0805 resistors and caps, the LEDs, the SOT-23 parts, the SOIC flash on `hw/`, the inductors, the buttons and the connectors.
 
 | Item | 5 boards | 100 boards |
 |---|---|---|
@@ -81,11 +81,11 @@ The builder solders the rest: 25–35 0805 resistors and caps, the LEDs, the SOT
 | Setup and stencil, top side only | $10–35 | $10–35 |
 | Extended-part loading fees (~4–6 parts) | $10–20 | $10–20 |
 | Solder joints (~150–180 per board) | ~$1–2 | ~$25–30 |
-| Fab-placed parts | ~$5–6 per board | ~$4–5 per board |
+| Fab-placed parts | ~$5–7 per board | ~$4–6 per board |
 | Hand-solder parts, bagged | ~$4–5 per board | ~$3–4 per board |
-| **Total** | **~$85–150 (~$17–30 each)** | **~$800–1,100 (~$8–11 each)** |
+| **Total** | **~$85–155 (~$17–31 each)** | **~$800–1,200 (~$8–12 each)** |
 
-The kit saves only about $1–4 per board. The fixed setup fee is the same, and the parts cost the same whoever places them.
+The kit saves about $2–4 per board at 5 boards and under $1 at 100. The parts cost the same whoever places them; the saving is the smaller setup and joint fees.
 Its value is a board people can build, not a lower price. The bagging and kitting labour is not included.
 
 ## `hw-mod/` (hand-solderable module kit)

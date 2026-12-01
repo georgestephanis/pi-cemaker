@@ -115,6 +115,7 @@ two("c6", "C8", "4u7", BX - 5.2, BY + 1.95, 90, "REGN", "GND")
 two("c6", "C9", "47n", BX - 5.2, BY - 3.25, 0, "BTST1", "SW1")
 two("c6", "C10", "47n", BX + 5.2, BY - 2.6, 0, "SW2", "BTST2")
 two("r6", "R3", "10k", BX - 1.3, BY + 5.85, 90, "CE", "GND")          # charge enabled; firmware can still stop it
+# R4-R8 stay 0603 in the kit: 0805 here clips the fixed ILIM/TS tracks
 two("r6", "R4", "PROG 2S", BX + 9.75, BY + 3.25, 0, "PROG", "GND")   # (verify): sets 2S at power-up
 two("r6", "R5", "ILIM hi", BX + 9.75, BY + 5.33, 0, "REGN", "ILIM")
 two("r6", "R6", "ILIM lo", BX + 9.75, BY + 7.41, 0, "ILIM", "GND")
@@ -564,7 +565,7 @@ for f in sorted(b.GetFootprints(), key=lambda f: (body[f.GetReference()][2] - bo
         t.SetVisible(False); hidden.append(f.GetReference())
 if hidden: print("  refs hidden (no room):", " ".join(hidden))
 
-# kit: the fab places the fine-pitch ICs, USB-C, crystal and every 0603. The rest is hand-soldered, so it leaves the pos file.
+# kit: the fab places the fine-pitch ICs, USB-C and every 0603. The rest is hand-soldered, so it leaves the pos file.
 HAND = ("0805", "SOT-23", "SOIC", "SRP7028A", "TL3342", "PinHeader", "VH")
 def hand(f): return KIT and any(h in f.GetFPIDAsString() for h in HAND)
 for f in b.GetFootprints():

@@ -15,7 +15,7 @@ pack with its own BMS on J4 (JST VH). Fit one, never both.
 | `schematic.py` | Writes `pi-ups.kicad_sch` from the board and checks KiCad's netlist of it matches. |
 | `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. Runs twice: the PCBA board, then `pi-ups-kit` (`build.py kit`). |
 | `pi-ups.kicad_pcb`, `pi-ups.kicad_pro`, `pi-ups.kicad_sch`, `pi-ups-bom.csv`, `pi-ups-pos.csv`, `pi-ups-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-F_Cu.svg`, `pi-ups-B_Cu.svg` | Generated. Don't hand-edit. |
-| `pi-ups-kit.*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
+| `pi-ups-kit.*`, `pi-ups-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
 
 ## Kit board
 

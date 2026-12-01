@@ -28,7 +28,7 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 | Rp 10k on J2 (Type-C 3 A) | UCPD2 source, VCONN FETs Q2/Q3 | A real 5 V / 5 A PDO, so `usb_max_current_enable` hacks aren't needed. Needs a 5 A e-marked cable. |
 | RP2040 + W25Q16 + 12 MHz crystal + BOOTSEL | STM32G0B1CBT6 (LQFP-48) | Flash on chip. Crystal-less USB (HSI48 + CRS). An empty part boots ST's USB DFU ROM **(verify AN2606)**, so no button is needed. |
 | 27 Ω USB series resistors | none | The STM32 FS PHY has them inside **(verify)**. |
-| — | J6 expansion header, TP1–TP9 | UART, I2C and spare GPIO on J6. Test pads on VBUS, SYS, BAT, +5V and +3V3, and SWD pads (GND, SWDIO, SWCLK, NRST). |
+| — | J6, J7 headers (DNP), TP1–TP9 | UART, I2C and spare GPIO on J6; button, charger INT/CE, buck EN on J7. Test pads on VBUS, SYS, BAT, +5V and +3V3, and SWD pads (GND, SWDIO, SWCLK, NRST). |
 
 ## Dead battery
 
@@ -76,7 +76,7 @@ PD1/PD3 (UCPD2 DBCC) float, so firmware sets SYSCFG UCPD2_STROBE early to drop t
 Free: PC6/PC7, PB4, PB8/PB9, PB13/PB14, PD1/PD3, PF0/PF1, PA6/PA7, PC13–15. ponytail: not brought
 out, because each one costs routing room. Add them to J6 when a use turns up.
 
-## J6 expansion (1x10, 2.54 mm, bottom edge)
+## J6 expansion (1x10, 2.54 mm, bottom edge, DNP)
 
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -84,6 +84,21 @@ out, because each one costs routing room. Add them to J6 when a use turns up.
 
 3.3 V logic. The UART suits a Pi GPIO console or a debug log. The I2C bus is shared with the charger,
 so keep added devices clear of 0x6B.
+
+## J7 hack header (1x5, 2.54 mm, bottom left, DNP)
+
+| 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| GND | BTN | INT | CE | EN |
+
+- **BTN** is in parallel with SW1. Wire a front-panel button from BTN to GND.
+- **INT** is the BQ25798 interrupt (open drain, 10k pull-up). It's for a scope or a second listener.
+- **CE** pulled high stops charging. R3 holds it low. Use it for a thermal or lid switch.
+- **EN** is the 5 V buck enable (PB12, 10k pull-up). Pulling it low drops the Pi's 5 V, but only while the
+  firmware leaves PB12 as an input. Otherwise the MCU fights it.
+
+J3, J6 and J7 are do-not-place: they're off the PCBA BOM and pos file. Solder on a header, or solder wires straight
+to the holes.
 
 SWD is on bare pads TP6–TP9 (GND, SWDIO, SWCLK, NRST) above the MCU, with +3V3 on TP5. Use pogo pins
 or solder wires to an ST-Link or a Pi running OpenOCD. A Tag-Connect's locating holes land under BT1,

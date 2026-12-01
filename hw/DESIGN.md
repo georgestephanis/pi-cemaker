@@ -72,7 +72,7 @@ for data only. The Pi's own USB-C then needs a separate power feed.
 - **No fuel gauge IC.** Firmware (both builds) counts coulombs from BQ25798 IBAT and corrects to the open-circuit
   voltage at rest (`firmware/include/gauge.h`). Upgrade: MAX17205 class.
 - **Shutdown threshold.** The buck has a maximum duty of about 85 %, so 5.1 V out needs SYS ≥ ~6.2 V
-  under load. Intended: firmware asks the Pi to shut down at 3.3 V/cell loaded (6.6 V). Today it asserts ShutdownImminent at SoC ≤ 5 %, which on the RP2040's loaded-OCV table is about 6.2 V. BQ25798 VSYSMIN and
+  under load. Intended: firmware asks the Pi to shut down at 3.3 V/cell loaded (6.6 V). Today it asserts ShutdownImminent at SoC ≤ 5 % from the coulomb-counting gauge, so the trip voltage isn't fixed. BQ25798 VSYSMIN and
   the cell PCMs are the hardware backstops **(verify)**.
 - **J1 D+/D- are not connected.** On BQ25798 they only run BC1.2 detection, which sizes the input
   limit for legacy 5 V chargers. HUSB238 reads Type-C current and PD instead. The BQ D+/D- pins float;

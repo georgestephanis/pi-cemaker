@@ -61,7 +61,7 @@ The original dual-core plan below was dropped (#14). Both builds now run one loo
   - Implemented software simulation engine for automated battery discharge/recharge and AC loss testing.
   - Implemented a 45-second shutdown countdown, HALTED state and power-button wake in `power_mgr.c` (host-simulated only).
   - Implemented interactive CDC CLI (`help`, `status`, `sim`, `shutdown`, `powercut`, `poweron`, `pulse-pwr`, `reboot-bootloader`).
-  - Implemented unit test suite (`test_hid_and_power.c`, plus `test_gauge.c`) passing 29/29 tests on host (mock TinyUSB; the device build is unverified).
+  - Implemented unit test suite (`test_hid_and_power.c`, plus `test_gauge.c`) passing 30/30 tests on host (mock TinyUSB). The device builds compile in CI but are untested on hardware.
   - See [`firmware/README.md`](../firmware/README.md) for build and simulation details.
 
 ### Phase 2: Sensor & Hardware Telemetry (In Progress 🟡)

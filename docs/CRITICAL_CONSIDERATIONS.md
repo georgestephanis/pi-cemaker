@@ -26,7 +26,7 @@ Cutting the 5 V rail was replaced by waking the Pi through its power button. Not
 1. **Signal:** Pi-cemaker asserts `ShutdownImminent = 1` over USB HID.
 2. **Timer Window:** a non-blocking **45-second countdown** gives Linux time to halt. It always completes, even if mains returns meanwhile.
 3. **Halted:** the state becomes `HALTED` and the 5 V rail **stays on**.
-4. **Wake on mains return:** the RP2040 sees `V_BUS_IN > 7.5V` and pulses `PWR_BTN` (`GPIO14` -> `Q6` -> `J4`) for ~500 ms, which wakes a halted Pi 5.
+4. **Wake on mains return:** the MCU sees `ac_present` (BQ25798 PG_STAT) and pulses `PWR_BTN` (GP14 / PB11 -> `Q1` -> `J3`) for ~500 ms, which wakes a halted Pi 5.
 5. **Recommended Pi setting:** `POWER_OFF_ON_HALT=1` in the bootloader EEPROM puts the PMIC in standby when halted, cutting the 1.5–2 W halted draw (verify on your board).
 
 **Known risk:** if the pulse fires before the Pi has actually halted, it can trigger a shutdown instead. Safe halt detection needs load-current sensing.

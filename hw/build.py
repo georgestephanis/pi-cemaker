@@ -550,12 +550,12 @@ with open(out[:-3] + "pro", "w") as fh:
                "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": "pi-ups.kicad_pro", "version": 1}}, fh, indent=1)
 print("saved", out)
 
-# BOM grouped by value + footprint. ponytail: MPNs only where the part isn't generic; fab picks R/C.
+# BOM grouped by value + footprint. Inductor MPNs are keyed "L:<value>" so a cap of the same value doesn't take one. ponytail: MPNs only where the part isn't generic; fab picks R/C.
 import csv, itertools
 MPN = {"HUSB238": "HUSB238_002DD", "BQ25798": "BQ25798RQMR", "TPS565208": "TPS565208DDCR", "RP2040": "RP2040",
        "W25Q16JVSS": "W25Q16JVSSIQ", "USBLC6-2SC6": "USBLC6-2SC6", "MCP1703A-3302": "MCP1703AT-3302E/CB",
        "2N7002": "2N7002", "12MHz": "ABM8-12.000MHZ-B2-T", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
-       "USB-C to Pi": "TYPE-C-31-M-12", "1u": "SRP7028A-1R0M", "2u2": "SRP7028A-2R2M", "button": "TL3342F160QG",
+       "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG",
        "BOOTSEL": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB"}
 parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H"),
                key=lambda t: (t[0], t[1]))
@@ -563,4 +563,4 @@ with open(os.path.join(HERE, "pi-ups-bom.csv"), "w", newline="") as fh:
     wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])
     for (val, fpid), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1])):
         refs = [g[2] for g in grp]
-        wr.writerow([len(refs), val, fpid, MPN.get(val, ""), " ".join(refs)])
+        wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), " ".join(refs)])

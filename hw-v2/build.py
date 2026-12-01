@@ -180,9 +180,9 @@ two("r", "R21", "100k", 84, 38, 90, "PWRBTN_DRV", "GND")          # gate held of
 place("Connector_PinHeader_2.54mm", "J3", "Pi PWR_BTN", 95, 36, 0, {"1": "PI_PWR_BTN", "2": "GND"},
       "PinHeader_1x02_P2.54mm_Vertical")
 for i, (n, colour) in enumerate([("LED1", "green"), ("LED2", "amber"), ("LED3", "red")]):
-    two("led", f"D{i + 1}", colour, 70 + 4 * i, 41, 0, "GND", f"LED{i + 1}A")   # pad 1 = K
-    two("r", f"R{22 + i}", "1k", 70 + 4 * i, 38.5, 0, f"LED{i + 1}A", n)
-place("sw", "SW1", "button", 78, 32, 90, {"1": "BTN", "2": "GND"})
+    two("led", f"D{i + 1}", colour, 76.6 + 2.6 * i, 55.6, 90, "GND", f"LED{i + 1}A")   # bottom edge: visible through a case slot
+    two("r", f"R{22 + i}", "1k", 76.6 + 2.6 * i, 51.6, 90, f"LED{i + 1}A", n)
+place("sw", "SW1", "button", 88.6, 53.6, 0, {"1": "BTN", "2": "GND"})   # beside the LEDs, clear of H4
 
 # ---------------------------------------------------------------- expansion: J6 header + rail and SWD test pads
 # ponytail: SWD on bare pads (TP6-TP9, pogo pins or soldered wires). A Tag-Connect's holes land under BT1 and
@@ -218,7 +218,7 @@ HOLES = [(3, 3), (W - 3, 3), (3, H - 3), (W - 3, H - 3)]
 for i, (x, y) in enumerate(HOLES):
     place("MountingHole", f"H{i + 1}", "M2.5", x, y, 0, None, "MountingHole_2.7mm_M2.5")
 
-silk("Pi-cemaker UPS v2", 85, 54, 1.2)
+silk("Pi-cemaker UPS v2", 79, 2.6, 1.2)
 
 def logo(x0, y0):   # ../docs/logo.svg: mm units, stroked polylines only. Returns its silk bbox.
     svg = open(os.path.join(HERE, "..", "docs", "logo.svg")).read()

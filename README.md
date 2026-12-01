@@ -19,6 +19,7 @@ Unlike traditional complex DIY or commercial UPS designs that require multi-boar
 
 - **Single-Board Simplicity:** Everything (charger, 5 V buck and MCU) lives on one 100 × 58 mm 2-layer PCB.
 - **Native USB HID UPS (Plug & Play):** Emulates standard USB HID Power Device Class (`0x84` / `0x85`). Linux (`upower`, `systemd-logind`, `NUT`) natively recognizes it as a system battery—giving you desktop battery status and automated clean shutdown out of the box with **zero software to install**.
+- **Not just a UPS:** The same board powers a Pi laptop or cyberdeck, and the Pi reads battery and charging state over USB instead of GPIO and custom software. See [`docs/USE_CASES.md`](docs/USE_CASES.md).
 - **Ubiquitous Cells:** Uses two standard, user-replaceable 18650 cells in onboard clips (or an external 2S pack).
 - **5 V to the Pi 5:** 5.14 V from a TPS565208 buck. `hw/` advertises Type-C 3 A. `hw-v2/` has a USB PD source for the Pi 5's 5 V / 5 A mode (1.6 A downstream USB), but the PD policy isn't written yet.
 - **One MCU:** RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`), running open-source C firmware built on TinyUSB.
@@ -64,7 +65,8 @@ Design documentation lives in [`docs/`](docs):
 3. [**USB HID UPS Specification (`docs/USB_HID_UPS_SPEC.md`)**](docs/USB_HID_UPS_SPEC.md) — USB HID Power Device (`0x84`) & Battery System (`0x85`) descriptor layout, Linux `upower`/`NUT` integration, and auto-shutdown sequences.
 4. [**Firmware Roadmap (`docs/FIRMWARE_ROADMAP.md`)**](docs/FIRMWARE_ROADMAP.md) — Firmware architecture, TinyUSB stack setup, BQ25798 telemetry, coulomb-counting gauge, and test harness.
 5. [**Critical Considerations & Edge Cases (`docs/CRITICAL_CONSIDERATIONS.md`)**](docs/CRITICAL_CONSIDERATIONS.md) — The "zombie halt" and power-button wake, RPi 5 `config.txt` requirements, reverse-polarity protection, 2S balancing, and dormant deep sleep.
-6. [**Cost Estimate (`docs/COST_ESTIMATE.md`)**](docs/COST_ESTIMATE.md) — Rough fabrication, assembly and component costs for `hw/` and `hw-v2/`, at 5 and 100 boards.
+6. [**Use Cases (`docs/USE_CASES.md`)**](docs/USE_CASES.md) — As a UPS, and as the power board for a Pi laptop or cyberdeck: battery and charging state over USB instead of GPIO.
+7. [**Cost Estimate (`docs/COST_ESTIMATE.md`)**](docs/COST_ESTIMATE.md) — Rough fabrication, assembly and component costs for `hw/` and `hw-v2/`, at 5 and 100 boards.
 
 ---
 

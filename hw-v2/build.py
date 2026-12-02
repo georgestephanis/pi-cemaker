@@ -617,3 +617,37 @@ with open(os.path.join(HERE, f"pi-ups-v2{SUF}-bom.csv"), "w", newline="") as fh:
     for (val, fpid, h), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1], t[3])):
         refs = [g[2] for g in grp]
         wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), " ".join(refs)] + KIT * ["hand" if h else "fab"])
+
+# JLCPCB assembly files: the parts in the pos file, with LCSC numbers keyed by (value, footprint) since "1u" is both a cap and
+# an inductor. ponytail: rotations are KiCad's (no offsets known yet); check pin 1 in JLC's placement viewer and add to ROT.
+R6, C6, C8, SOT, USBC = "R_0603_1608Metric", "C_0603_1608Metric", "C_0805_2012Metric", "SOT-23", "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+LCSC = {("100k", R6): "C25803", ("10k", R6): "C25804", ("1k", R6): "C21190", ("4k7", R6): "C23162", ("30k1", R6): "C54830558",
+        ("57k6", R6): "C2933240", ("5k23", R6): "C2930111", ("ILIM hi", R6): "C22809", ("ILIM lo", R6): "C4216", ("PROG 2S", R6): "C2999565",
+        ("10k NTC", R6): "C13564", ("100n", C6): "C14663", ("1u", C6): "C15849", ("1u 25V", C6): "C15849", ("47n", C6): "C1622",
+        ("4u7", C6): "C69335", ("10u 16V", C8): "C15850", ("10u 25V", C8): "C15850", ("22u 10V", C8): "C45783", ("22u 16V", C8): "C45783",
+        ("1u", "L_Bourns_SRP7028A_7.3x6.6mm"): "C3223644", ("2u2", "L_Bourns_SRP7028A_7.3x6.6mm"): "C1329579",
+        ("2N7002", SOT): "C8545", ("AO3401A", SOT): "C15127", ("MCP1703A-3302", SOT): "C144183",
+        ("TPS565208", "SOT-23-6"): "C2650336", ("USBLC6-2SC6", "SOT-23-6"): "C2827654",
+        ("BQ25798", "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm"): "C2876593", ("STM32G0B1CBT6", "LQFP-48_7x7mm_P0.5mm"): "C2847904",
+        ("USB-C in", USBC): "C165948", ("USB-C to Pi", USBC): "C165948",
+        ("green", "LED_0603_1608Metric"): "C72043", ("amber", "LED_0603_1608Metric"): "C72038", ("red", "LED_0603_1608Metric"): "C2286"}
+ROT = {}
+key = lambda f: (f.GetValue(), f.GetFPID().GetLibItemName().wx_str())
+refkey = lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):]))
+fab = [f for f in b.GetFootprints() if not f.IsExcludedFromPosFiles() and not f.IsDNP() and f.GetReference()[0] != "H" and f.GetReference()[:2] != "TP"
+       and f.GetReference() != "J4"]  # ponytail: J4 (THT JST VH) is hand-soldered; saves the THT fee
+for f in fab:
+    if key(f) not in LCSC: print("no LCSC number, left off the JLC files:", f.GetReference(), *key(f))
+fab = [f for f in fab if key(f) in LCSC]
+with open(os.path.join(HERE, f"pi-ups-v2{SUF}-jlc-bom.csv"), "w", newline="") as fh:
+    wr = csv.writer(fh); wr.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+    for k, grp in itertools.groupby(sorted(fab, key=key), key=key):
+        wr.writerow([k[0], ",".join(sorted((g.GetReference() for g in grp), key=refkey)), k[1], LCSC[k]])
+with open(os.path.join(HERE, f"pi-ups-v2{SUF}-jlc-cpl.csv"), "w", newline="") as fh:
+    wr = csv.writer(fh); wr.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+    for f in sorted(fab, key=lambda f: refkey(f.GetReference())):
+        p = f.GetPosition()
+        if f.GetAttributes() & K.FP_THROUGH_HOLE:  # KiCad puts THT origins on pin 1; JLC centres its model on the pins
+            ps = [q.GetPosition() for q in f.Pads()]; p = K.VECTOR2I(sum(q.x for q in ps) // len(ps), sum(q.y for q in ps) // len(ps))
+        wr.writerow([f.GetReference(), f"{K.ToMM(p.x):.6f}mm", f"{-K.ToMM(p.y):.6f}mm", "Bottom" if f.IsFlipped() else "Top",
+                     f"{(f.GetOrientationDegrees() + ROT.get(LCSC[key(f)], 0)) % 360:.6f}"])

@@ -629,12 +629,13 @@ LCSC = {("100k", R6): "C25803", ("10k", R6): "C25804", ("1k", R6): "C21190", ("4
         ("2N7002", SOT): "C8545", ("AO3401A", SOT): "C15127", ("MCP1703A-3302", SOT): "C144183",
         ("TPS565208", "SOT-23-6"): "C2650336", ("USBLC6-2SC6", "SOT-23-6"): "C2827654",
         ("BQ25798", "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm"): "C2876593", ("STM32G0B1CBT6", "LQFP-48_7x7mm_P0.5mm"): "C2847904",
-        ("USB-C in", USBC): "C165948", ("USB-C to Pi", USBC): "C165948", ("2S pack", "JST_VH_B2P-VH_1x02_P3.96mm_Vertical"): "C20571196",
+        ("USB-C in", USBC): "C165948", ("USB-C to Pi", USBC): "C165948",
         ("green", "LED_0603_1608Metric"): "C72043", ("amber", "LED_0603_1608Metric"): "C72038", ("red", "LED_0603_1608Metric"): "C2286"}
 ROT = {}
 key = lambda f: (f.GetValue(), f.GetFPID().GetLibItemName().wx_str())
 refkey = lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):]))
-fab = [f for f in b.GetFootprints() if not f.IsExcludedFromPosFiles() and not f.IsDNP() and f.GetReference()[0] != "H" and f.GetReference()[:2] != "TP"]
+fab = [f for f in b.GetFootprints() if not f.IsExcludedFromPosFiles() and not f.IsDNP() and f.GetReference()[0] != "H" and f.GetReference()[:2] != "TP"
+       and f.GetReference() != "J4"]  # ponytail: J4 (THT JST VH) is hand-soldered; saves the THT fee
 for f in fab:
     if key(f) not in LCSC: print("no LCSC number, left off the JLC files:", f.GetReference(), *key(f))
 fab = [f for f in fab if key(f) in LCSC]

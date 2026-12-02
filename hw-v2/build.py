@@ -646,5 +646,7 @@ with open(os.path.join(HERE, f"pi-ups-v2{SUF}-jlc-cpl.csv"), "w", newline="") as
     wr = csv.writer(fh); wr.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
     for f in sorted(fab, key=lambda f: refkey(f.GetReference())):
         p = f.GetPosition()
+        if f.GetAttributes() & K.FP_THROUGH_HOLE:  # KiCad puts THT origins on pin 1; JLC centres its model on the pins
+            ps = [q.GetPosition() for q in f.Pads()]; p = K.VECTOR2I(sum(q.x for q in ps) // len(ps), sum(q.y for q in ps) // len(ps))
         wr.writerow([f.GetReference(), f"{K.ToMM(p.x):.6f}mm", f"{-K.ToMM(p.y):.6f}mm", "Bottom" if f.IsFlipped() else "Top",
                      f"{(f.GetOrientationDegrees() + ROT.get(LCSC[key(f)], 0)) % 360:.6f}"])

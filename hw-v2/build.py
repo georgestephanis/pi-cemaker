@@ -231,7 +231,7 @@ dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2":
 place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric")  # top: keeps PCBA single-sided
 # J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 # TH1 stays fitted and then reads board temperature, not the cells'.
-place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical")
+dnp(place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical"))  # THT: cheaper to hand-fit
 
 HOLES = [(3, 3), (W - 3, 3), (3, H - 3), (W - 3, H - 3)]
 for i, (x, y) in enumerate(HOLES):

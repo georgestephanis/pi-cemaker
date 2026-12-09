@@ -123,3 +123,14 @@ roughly even, and v2 gets the PD source and the unused pins. **(verify current p
 
 The charger settings, limits, battery options and layout rules are as in [`hw/DESIGN.md`](../hw/DESIGN.md).
 The board is still 100 × 58 mm and 2-layer, so it fits the 100 × 100 mm budget-prototype tier. Its corners are rounded to R3, centred on the M2.5 mounting holes, so it drops into a case with radiused inside corners.
+
+## 18650 cradle
+
+`cradle.py` writes `pi-ups-v2-18650-cradle.step`, a printed trough for one cell (71 × 22 × 14.1 mm).
+Print two, base down. Each mounts on the back over BT1 or BT2 with M3 self-tapping screws driven from
+the front through the 3.45 mm holes. The cell axis sits 11.6 mm above the board, so pick spring clips,
+soldered to the holder pads, whose contact lands at that height.
+
+## Next revision
+
+- Put the USB-C tip about 1 mm proud of the board edge, so the plug sits flush with the case wall.

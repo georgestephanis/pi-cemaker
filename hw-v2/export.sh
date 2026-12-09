@@ -23,5 +23,7 @@ for suf in "" -kit; do
   done
   # One SVG per copper layer (the GND pours would hide the other side): $n-F_Cu.svg, $n-B_Cu.svg
   kicad-cli pcb export svg --mode-multi -l F.Cu,B.Cu --cl Edge.Cuts,F.Silkscreen --page-size-mode 2 --exclude-drawing-sheet --check-zones -o ./ "$n.kicad_pcb" >/dev/null
+  # 3D model for case design (Fusion etc.); DNP parts such as the 18650 holders are included
+  kicad-cli pcb export step --subst-models -f -o "$n.step" "$n.kicad_pcb" >/dev/null 2>&1
   echo "ok $n"
 done

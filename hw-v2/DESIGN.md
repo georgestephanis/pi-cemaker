@@ -137,3 +137,10 @@ soldered to the holder pads, whose contact lands at that height.
 - Add a 2S BMS on the board (protection IC plus FETs: over- and under-voltage, over-current and
   short-circuit) so BT1/BT2 can take unprotected cells. Sense `CELL_MID` and balance the cells across
   it. Today `CELL_MID` is only a trace between BT1 and BT2, and the silkscreen says protected cells only.
+- Make recovery flashing button-only. Normal updates already go over USB DFU on J2 (`reboot-bootloader`,
+  then `make flash`). J1 has no data lines. Two backups for firmware that can't reach the ROM:
+  - Have the firmware check SW1 first thing at boot and jump to DFU if it's held. Optionally also wire
+    PA14/BOOT0 to a pull-up (it's SWCLK too, so use a resistor, not a hard tie) and set nBOOT_SEL so a held
+    pin forces the ROM. Check the details in AN2606/RM0444.
+  - Replace the TP5–TP9 SWD pogo pads with a 1x5 0.1" row (3V3, GND, SWDIO, SWCLK, NRST) of staggered
+    "locking" holes, so a loose header friction-fits while flashing. Keep it clear of BT1/BT2 on the back.

@@ -6,7 +6,7 @@ USB HID Power Device, and is meant to offer a 5 V / 5 A PD contract over J2. v1 
 The STM32 firmware (`firmware/stm32/`) builds; its USB PD (UCPD) policy is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
 
 Power it from **either** two protected 18650s in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
-pack with its own BMS on J4 (JST VH). Fit one, never both.
+pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never both.
 
 ## Files
 

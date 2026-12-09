@@ -9,6 +9,8 @@
 > 
 > This project is currently an active work-in-progress and is **not complete yet**. It is **certainly NOT for sale**, nor is it ready for production deployment. Schematics, firmware, and PCB designs are evolving rapidly and are shared strictly for open-source collaborative hardware and firmware development.
 
+📖 **[User manual](https://georgestephanis.github.io/pi-cemaker/)**: setup, LEDs, caveats and troubleshooting.
+
 ---
 
 ## ⚡ Overview

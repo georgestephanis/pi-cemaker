@@ -47,9 +47,22 @@ def net(name):
         n = K.NETINFO_ITEM(b, name); b.Add(n); nets[name] = n
     return nets[name]
 
+# ponytail: KiCad's 3D library lacks these models; similar-sized stand-ins so the STEP is usable for case design.
+# J4's JST VH has no stand-in and is missing from the STEP.
+MODEL_STANDIN = {
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+    "L_Bourns_SRP7028A_7.3x6.6mm": "L_Coilcraft_XAL7030-102",
+    "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm": "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm",
+}
+
 def place(key, ref, value, x, y, rot=0, pads=None, name=None):
     lib, nm = (key, name) if name else FP[key]
     fp = K.FootprintLoad(LIB + lib + ".pretty", nm)
+    ms = fp.Models()   # iterating yields copies; assign back by index
+    for i in range(len(ms)):
+        m = ms[i]
+        for a, z in MODEL_STANDIN.items(): m.m_Filename = m.m_Filename.replace(a, z)
+        ms[i] = m
     fp.SetReference(ref); fp.SetValue(value)
     fp.SetPosition(V(x, y)); fp.SetOrientationDegrees(rot)
     fp.Value().SetVisible(False)

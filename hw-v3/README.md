@@ -14,15 +14,9 @@ pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never b
 |---|---|
 | `build.py` | Source of truth. Places parts, assigns nets, routes, pours GND, writes the board and BOM. |
 | `schematic.py` | Writes `pi-ups-v3.kicad_sch` from the board and checks KiCad's netlist of it matches. |
-| `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. Runs twice: the PCBA board, then `pi-ups-v3-kit` (`build.py kit`). |
+| `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. |
 | `pi-ups-v3.kicad_pcb`, `pi-ups-v3.kicad_pro`, `pi-ups-v3.kicad_sch`, `pi-ups-v3-bom.csv`, `pi-ups-v3-pos.csv`, `pi-ups-v3-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-v3-F_Cu.svg`, `pi-ups-v3-B_Cu.svg` | Generated. Don't hand-edit. |
-| `pi-ups-v3-kit.*`, `pi-ups-v3-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
 
-## Kit board
-
-`pi-ups-v3-kit` is for people who want to solder most of the board themselves. It has the same circuit and outline,
-but most passives and the LEDs are 0805. The fab places only the fine-pitch ICs, the USB-C jacks and the 0603s near them.
-Those are the parts listed in `pi-ups-v3-kit-pos.csv` and marked `fab` in the `Fit` column of `pi-ups-v3-kit-bom.csv`. You solder the `hand` lines.
 Costs are in [docs/COST_ESTIMATE.md](../docs/COST_ESTIMATE.md).
 
 ## Build

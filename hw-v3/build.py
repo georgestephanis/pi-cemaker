@@ -19,7 +19,7 @@ FP = {
     "r":    ("Resistor_SMD", "R_0603_1608Metric"),
     "c":    ("Capacitor_SMD", "C_0603_1608Metric"),
     "cb":   ("Capacitor_SMD", "C_0805_2012Metric"),
-    "c6":   ("Capacitor_SMD", "C_0603_1608Metric"),   # stays 0603 in the kit: hugs a 0.4 mm QFN, so the fab places it
+    "c6":   ("Capacitor_SMD", "C_0603_1608Metric"),
     "r6":   ("Resistor_SMD", "R_0603_1608Metric"),
     "led":  ("LED_SMD", "LED_0603_1608Metric"),
     "l":    ("Inductor_SMD", "L_Bourns_SRP7028A_7.3x6.6mm"),
@@ -27,13 +27,7 @@ FP = {
     "sw":   ("Button_Switch_SMD", "SW_SPST_TL3342"),
     "bat":  ("Battery", "BatteryHolder_Keystone_1042_1x18650"),
 }
-# kit: hand-solder variant. Fab places the QFN and USB-C; other passives and LEDs go up to 0805 for an iron.
-KIT = "kit" in sys.argv[1:]
-SUF = "-kit" if KIT else ""
-if KIT:
-    FP.update(r=("Resistor_SMD", "R_0805_2012Metric"), c=("Capacitor_SMD", "C_0805_2012Metric"),
-              led=("LED_SMD", "LED_0805_2012Metric"))
-P = 2.0 if KIT else 1.6   # resistor stack pitch: 0805 courtyards need 2 mm
+P = 1.6   # resistor stack pitch
 
 b = K.BOARD()
 b.SetCopperLayerCount(2)
@@ -134,7 +128,6 @@ two("c6", "C8", "4u7", BX - 5.2, BY + 1.95, 270, "REGN", "GND")
 two("c6", "C9", "47n", BX - 5.2, BY - 3.25, 0, "BTST1", "SW1")
 two("c6", "C10", "47n", BX + 5.2, BY - 2.6, 0, "SW2", "BTST2")
 two("r6", "R3", "10k", BX - 1.3, BY + 5.85, 90, "CE", "GND")          # charge enabled; firmware can still stop it
-# R4-R8 stay 0603 in the kit: 0805 here clips the fixed ILIM/TS tracks
 two("r6", "R4", "PROG 2S", BX + 9.75, BY + 3.25, 0, "PROG", "GND")   # (verify): sets 2S at power-up
 two("r6", "R5", "ILIM hi", BX + 9.75, BY + 5.33, 0, "REGN", "ILIM")
 two("r6", "R6", "ILIM lo", BX + 9.75, BY + 7.41, 0, "ILIM", "GND")
@@ -212,7 +205,7 @@ place("Connector_PinHeader_2.54mm", "J6", "EXP", 50, 53.5, 90,
        "9": "PA4", "10": "PA5"}, "PinHeader_1x10_P2.54mm_Vertical")
 # J7 HACK: DNP 1x5 for builders who wire things their own way. BTN parallels SW1 (front-panel button),
 # INT is the charger interrupt, CE high stops charging (thermal switch, lid switch), EN low drops the Pi's 5 V
-# only while the firmware leaves PB12 as an input. ponytail: no spare GPIO, PB8 starved the kit router.
+# only while the firmware leaves PB12 as an input. ponytail: no spare GPIO, PB8 starved the router.
 place("Connector_PinHeader_2.54mm", "J7", "HACK", 31.5, 53.5, 90,
       {"1": "GND", "2": "BTN", "3": "CHG_INT", "4": "CE", "5": "5V_EN"}, "PinHeader_1x05_P2.54mm_Vertical")
 b.FindFootprintByReference("J7").FindPadByNumber("1").SetLocalZoneConnection(K.ZONE_CONNECTION_FULL)  # tracks starve its spokes
@@ -249,7 +242,7 @@ two("c", "C28", "100n", 24, 37 + 4 * P, 0, "BMS_VC", "BAT_N")
 # TS sits at the R7/R8 divider (85 % REGN, reads below 0 °C), and firmware sets TS_IGNORE so charging still runs.
 dnp(back(place("Resistor_SMD", "TH2", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_1206_3216Metric")))
 place("Resistor_SMD", "TH1", "10k NTC", 65, 36.5, 0, {"1": "NTC_BRD", "2": "GND"}, "R_0603_1608Metric")
-two("r", "R28", "10k", 65, 40 if KIT else 39, 0, "+3V3", "NTC_BRD")
+two("r", "R28", "10k", 65, 39, 0, "+3V3", "NTC_BRD")
 # J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 # TH1 stays fitted and then reads board temperature, not the cells'.
 dnp(place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical"))  # THT: cheaper to hand-fit
@@ -689,13 +682,7 @@ for f in sorted(b.GetFootprints(), key=lambda f: (body[f.GetReference()][2] - bo
         t.SetVisible(False); hidden.append(f.GetReference())
 if hidden: print("  refs hidden (no room):", " ".join(hidden))
 
-# kit: the fab places the fine-pitch ICs, USB-C and every 0603. The rest is hand-soldered, so it leaves the pos file.
-HAND = ("0805", "SOT-23", "SOIC", "SRP7028A", "TL3342", "PinHeader", "VH")
-def hand(f): return KIT and any(h in f.GetFPIDAsString() for h in HAND)
-for f in b.GetFootprints():
-    if hand(f): f.SetExcludedFromPosFiles(True)
-
-out = os.path.join(HERE, f"pi-ups-v3{SUF}.kicad_pcb")
+out = os.path.join(HERE, f"pi-ups-v3.kicad_pcb")
 b.Save(out)
 # DRC reads its rules from the project file, and BOARD() doesn't write one: without it kicad-cli checks KiCad's
 # 0.2 mm defaults instead of the 0.15 mm this board routes at.
@@ -704,7 +691,7 @@ with open(out[:-3] + "pro", "w") as fh:
     json.dump({"board": {"design_settings": {"rules": {"min_clearance": CLEAR, "min_track_width": SIG_W,
                "min_hole_clearance": 0.2, "min_via_diameter": 0.6, "min_through_hole_diameter": 0.3}}},
                "net_settings": {"classes": [{"name": "Default", "clearance": CLEAR, "track_width": SIG_W,
-               "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": f"pi-ups-v3{SUF}.kicad_pro", "version": 1}}, fh, indent=1)
+               "via_diameter": 0.6, "via_drill": 0.3}]}, "meta": {"filename": f"pi-ups-v3.kicad_pro", "version": 1}}, fh, indent=1)
 print("saved", out)
 
 # BOM grouped by value + footprint. Inductor MPNs are keyed "L:<value>" so a cap of the same value doesn't take one. ponytail: MPNs only where the part isn't generic; fab picks R/C.
@@ -714,10 +701,10 @@ MPN = {"BQ25798": "BQ25798RQMR", "TPS565208": "TPS565208DDCR", "STM32G0B1CBT6": 
        "2N7002": "2N7002", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
        "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB",
        "HY2120-CB": "HY2120-CB", "AON7544": "AON7544"}
-parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference(), hand(f)) for f in b.GetFootprints() if f.GetReference()[0] != "H" and not f.IsDNP() and f.GetReference()[:2] != "TP"),
-               key=lambda t: (t[3], t[0], t[1]))
-with open(os.path.join(HERE, f"pi-ups-v3{SUF}-bom.csv"), "w", newline="") as fh:
-    wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"] + KIT * ["Fit"])
-    for (val, fpid, h), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1], t[3])):
+parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H" and not f.IsDNP() and f.GetReference()[:2] != "TP"),
+               key=lambda t: (t[0], t[1]))
+with open(os.path.join(HERE, f"pi-ups-v3-bom.csv"), "w", newline="") as fh:
+    wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])
+    for (val, fpid), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1])):
         refs = [g[2] for g in grp]
-        wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), " ".join(refs)] + KIT * ["hand" if h else "fab"])
+        wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), " ".join(refs)])

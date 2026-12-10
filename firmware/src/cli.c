@@ -65,6 +65,9 @@ static void print_status(void) {
     if (pd_ma) snprintf(buf, sizeof(buf), "USB PD Input:    %u mV, %u mA contract\r\n", pd_mv, pd_ma);
     else snprintf(buf, sizeof(buf), "USB PD Input:    no contract (5 V Type-C)\r\n");
     cli_puts(buf);
+    if (pd_out_ma) snprintf(buf, sizeof(buf), "USB PD to Pi:    5000 mV, %u mA contract\r\n", pd_out_ma);
+    else snprintf(buf, sizeof(buf), "USB PD to Pi:    no contract (Rp 3 A)\r\n");
+    cli_puts(buf);
 #endif
 
     snprintf(buf, sizeof(buf), "Battery Pack:    %u mV | SoC: %u%% | State: %s\r\n",

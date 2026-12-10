@@ -115,7 +115,11 @@ void board_init(void) {
     pin_mode(PIN_LED_FAULT, 1);
     GPIOB->PUPDR |= 1u << 2 * (PIN_USER_BTN % 16);  // pull-up
     pin_mode(PIN_USER_BTN, 0);
-    // ponytail: VCONN gates (PA15/PB3) stay analog, so their pull-ups hold them off. UCPD2 (source) is not driven yet.
+    // VCONN gates PA15/PB3 (Q2/Q3, low = on): latched high (off) before they become outputs. pd.c drives them.
+    board_gpio_put(BOARD_PIN(0, 15), 1);
+    pin_mode(BOARD_PIN(0, 15), 1);
+    board_gpio_put(BOARD_PIN(1, 3), 1);
+    pin_mode(BOARD_PIN(1, 3), 1);
 
     i2c_init();
 

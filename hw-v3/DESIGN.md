@@ -18,7 +18,7 @@ reads the cable's e-marker over SOP' with VCONN on, and offers one 5 V PDO: 5 A 
 
 ```
 J1 USB-C in ── CC1/CC2 ── STM32 UCPD1 (sink: asks for 12 V)
-   VBUS ── BQ25798 buck-boost NVDC charger ── SYS ─┬─ TPS565208 → +5V1 → J2 VBUS (EN = PB12, 10k pull-up)
+   VBUS ── BQ25798 buck-boost NVDC charger ── SYS ─┬─ TPS565208 → +5V1 → J2 VBUS (EN = PB12, 10k pull-down)
                  │ BAT: J4 pack or BT1+BT2         └─ MCP1703A → +3V3 → STM32
 J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO), Q2/Q3 put VCONN on the unused CC
                ── D+/D- ── USBLC6 ── STM32 USB FS (HID Power Device to the Pi)
@@ -32,7 +32,7 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 | Rp 10k on J2 (Type-C 3 A) | UCPD2 source, VCONN FETs Q2/Q3 | A real 5 V / 5 A PDO, so `usb_max_current_enable` hacks aren't needed. Needs a 5 A e-marked cable. |
 | RP2040 + W25Q16 + 12 MHz crystal + BOOTSEL | STM32G0B1CBT6 (LQFP-48) | Flash on chip. Crystal-less USB (HSI48 + CRS). An empty part boots ST's USB DFU ROM **(verify AN2606)**, so no button is needed. |
 | 27 Ω USB series resistors | none | The STM32 FS PHY has them inside **(verify)**. |
-| — | J6, J7 headers (DNP), TP1–TP9 | UART, I2C and spare GPIO on J6; button, charger INT/CE, buck EN on J7. Test pads on VBUS, SYS, BAT, +5V and +3V3, and SWD pads (GND, SWDIO, SWCLK, NRST). |
+| — | J5, J6, J7 headers (DNP), TP1–TP4 | SWD on J5; UART, I2C and spare GPIO on J6; button, charger INT/CE, buck EN on J7. Test pads on VBUS, SYS, BAT and +5V. |
 
 ## Dead battery
 
@@ -62,16 +62,16 @@ PD1/PD3 (UCPD2 DBCC) float, so firmware sets SYSCFG UCPD2_STROBE early to drop t
 | Pin | Port | Use |
 |---|---|---|
 | 4, 5, 6 / 7 | VBAT, VREF+, VDD / VSS | +3V3 / GND. C16 100n + C17 4u7 on VDD, C18 100n on VREF+ |
-| 10 | NRST | C19 100n, TP9 |
+| 10 | NRST | C19 100n, J5 |
 | 11, 12, 15, 16 | PA0, PA1, PA4, PA5 | J6 spare GPIO / ADC |
 | 13, 14 | PA2, PA3 | J6 UART: USART2 TX / RX |
 | 19–21 | PB0–PB2 | LEDs D1–D3 (power, battery, fault) |
 | 22 | PB10 | Button SW1 to GND (internal pull-up) |
 | 23 | PB11 | Q1 → J3 Pi PWR_BTN (high = press) |
-| 24 | PB12 | Buck EN. 10k pull-up, fail-on |
+| 24 | PB12 | Buck EN. 10k pull-down; the firmware drives it high at boot |
 | 28, 29 / 27, 32 | PA8 + PA9 / PB15 + PA10 | J1 CC1 / CC2: UCPD1_CC1 + DBCC1, UCPD1_CC2 + DBCC2 |
 | 33, 34 | PA11, PA12 | USB DM / DP to J2 through USBLC6. Default mapping: leave SYSCFG PA11_RMP/PA12_RMP clear, or PA9/PA10 (DBCC) take these pins |
-| 35, 36 | PA13, PA14 | SWDIO, SWCLK (TP7, TP8). PA14 is also BOOT0 |
+| 35, 36 | PA13, PA14 | SWDIO, SWCLK (J5). PA14 is also BOOT0 |
 | 38, 40 | PD0, PD2 | J2 CC1_OUT / CC2_OUT: UCPD2_CC1 / CC2 |
 | 37, 42 | PA15, PB3 | VCONN1_EN / VCONN2_EN (Q2 / Q3 gates, low = on) |
 | 44 | PB5 | BQ25798 INT |
@@ -98,8 +98,8 @@ so keep added devices clear of 0x6B.
 - **BTN** is in parallel with SW1. Wire a front-panel button from BTN to GND.
 - **INT** is the BQ25798 interrupt (open drain, 10k pull-up). It's for a scope or a second listener.
 - **CE** pulled high stops charging. R3 holds it low. Use it for a thermal or lid switch.
-- **EN** is the 5 V buck enable (PB12, 10k pull-up). Pulling it low drops the Pi's 5 V, but only while the
-  firmware leaves PB12 as an input. Otherwise the MCU fights it.
+- **EN** is the 5 V buck enable (PB12, 10k pull-down). The firmware drives it high at boot, so pulling it low
+  fights the MCU: use a switch or a hard pull to drop the Pi's 5 V.
 
 ## Status block (bottom edge, optional)
 
@@ -109,12 +109,14 @@ nothing, and PB10's internal pull-up reads the missing button as never pressed. 
 and BTN on J7 takes a case-mounted button. The parts stay fitted by default: they cost a few cents and they're the
 only sign of life during bring-up. Delete their lines from the BOM and pos file to order a board without them.
 
-J3, J6 and J7 are do-not-place: they're off the PCBA BOM and pos file. Solder on a header, or solder wires straight
+Hold SW1 while powering up to land in the STM32's USB DFU ROM on J2, whatever the app is doing.
+
+J3, J5, J6 and J7 are do-not-place: they're off the PCBA BOM and pos file. Solder on a header, or solder wires straight
 to the holes.
 
-SWD is on bare pads TP6–TP9 (GND, SWDIO, SWCLK, NRST) above the MCU, with +3V3 on TP5. Use pogo pins
-or solder wires to an ST-Link or a Pi running OpenOCD. A Tag-Connect's locating holes land under BT1,
-and routing SWD out to J6 starved the router. The header sits below the holders, where its THT pins don't hit them.
+SWD is on J5, a 1x5 0.1" row on the bottom edge (pin 1 +3V3, GND, SWDIO, SWCLK, NRST). Its holes are
+staggered ±0.127 mm, so a loose header friction-fits while you flash and no soldering is needed. Wire it to an
+ST-Link or a Pi running OpenOCD. It sits below the holders, where its THT pins don't hit them.
 
 ## Cost
 
@@ -145,29 +147,27 @@ Done:
   lead: B- (`BAT_N`) → Q4 → Q5 → GND. Trips: 4.28 V over, 2.90 V under, ≥10 A over-current (200 mV across
   the FETs), short circuit at 1.0 V. J4 lands straight on GND/BAT and bypasses it: a wired pack brings
   its own BMS. ponytail: no balancing (protected cells don't balance either).
+- Recovery flashing without a battery or a working app. Normal updates still go over USB DFU on J2
+  (`reboot-bootloader`, then `make flash`). Backups:
+  - The firmware reads SW1 (PB10) at the end of `board_init()` and jumps to the ROM DFU if it's held.
+    ponytail: no BOOT0 pull-up / nBOOT_SEL. Add one if firmware ever dies before `board_init()`.
+  - J5 replaces the TP5–TP9 SWD pads (see above).
+- J1 alone starts the board. R11 now pulls `5V_EN` down, so U3 doesn't load SYS while U2 ramps it; the
+  firmware drives PB12 high once it runs. **(verify)** the TPS565208's EN pull-up current against 10k, and that
+  this clears v2's no-battery VSYS_SHORT/HIZ.
+- JP1, a normally-closed solder jumper (bridged by a trace), joins the holder positive (`BAT_HOLDER`, BT1 +)
+  to `BAT`. Cut it on a J4 build to make the holder pads dead. R25 (the BMS supply) sits on the holder side.
+- SW1 is the XKB TS-1187A-B-A-B, LCSC C318884 **(verify JLC stock)**. The BOM has an LCSC column now.
+- BQ25798 datasheet fixes: C29 1 nF 50 V from SDRV to GND (no ship FET), R29 100 Ω from BATP to BAT, and
+  100 nF at VBUS (C30), PMID (C31) and SYS (C32) next to their pins.
 - Two NTCs on separate pins, so either or both can be fitted. TH1 (0603, assembled, beside U4) reads board
   temperature on PA6 through R28 (10k to 3V3); nothing reads it yet. TH2 (1206, DNP, back side beside the
   cell ends) is the cell NTC on U2's TS pin. With TH2 missing, TS sits at the R7/R8 bias (~85 % of REGN),
   which the charger reads as below 0 °C. The firmware sees TS_ADC (REG3F) above 83 % and sets `TS_IGNORE`
   (REG18 bit 0), so charging runs with no cell-temperature limits. Fit TH2 against a cell to get them back.
 
-To do, from the v2 list:
+To do:
 - Balance the cells across `CELL_MID`, or at least let the MCU read it.
-- Make recovery flashing button-only. Normal updates already go over USB DFU on J2 (`reboot-bootloader`,
-  then `make flash`). J1 has no data lines. Two backups for firmware that can't reach the ROM:
-  - Have the firmware check SW1 first thing at boot and jump to DFU if it's held. Optionally also wire
-    PA14/BOOT0 to a pull-up (it's SWCLK too, so use a resistor, not a hard tie) and set nBOOT_SEL so a held
-    pin forces the ROM. Check the details in AN2606/RM0444.
-  - Replace the TP5–TP9 SWD pogo pads with a 1x5 0.1" row (3V3, GND, SWDIO, SWCLK, NRST) of staggered
-    "locking" holes, so a loose header friction-fits while flashing. Keep it clear of BT1/BT2 on the back.
-- Make J1 alone start the board, so flashing and bench work need no battery. On v2, J1 power-up with no
-  battery leaves U2 in HIZ with the VSYS_SHORT flag (FAULT_FLAG_1 = 0x80): SYS stays under 2.2 V during the
-  ramp. One suspect: R11 pulls `5V_EN` up, so U3 starts loading SYS as soon as 3V3 appears. Try a pull-down
-  on `5V_EN` (the firmware turns the Pi rail on) and check SYS's start-up load against the datasheet **(verify)**.
-- Put a normally-closed solder jumper (a cuttable trace) between BT2+ and `BAT`, so a build that uses J4
-  can make the holder pads dead. Not a 0 Ω part: it carries the full battery current.
-- Give SW1 a part JLC stocks and put its LCSC number in the BOM. The v2 boards came back without it.
-- BQ25798 datasheet fixes found during bring-up: 1 nF from SDRV to GND, 100 Ω in series with BATP, and
-  0.1 µF caps at VBUS, PMID and SYS.
-- Keep the outline, mounting holes, USB-C x positions, LEDs, SW1 and J4 where v2 has them, so cases and
-  cradles carry over. Only the USB-C depth changes (the 1 mm above).
+
+The outline, mounting holes, USB-C x positions, LEDs, SW1 and J4 stay where v2 has them, so cases and cradles
+carry over. Only the USB-C depth changes (the 1 mm above).

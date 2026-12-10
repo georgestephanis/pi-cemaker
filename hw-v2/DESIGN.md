@@ -134,6 +134,9 @@ soldered to the holder pads, whose contact lands at that height.
 
 ## Next revision
 
+All done in [`hw-v3/`](../hw-v3/DESIGN.md) except cell balancing. The firmware's SW1-held-at-power-up DFU
+works on v2 too, once SW1 is fitted.
+
 - Put the USB-C tip about 1 mm proud of the board edge, so the plug sits flush with the case wall.
 - Add a 2S BMS on the board (protection IC plus FETs: over- and under-voltage, over-current and
   short-circuit) so BT1/BT2 can take unprotected cells. Sense `CELL_MID` and balance the cells across

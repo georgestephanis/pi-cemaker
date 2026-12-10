@@ -44,7 +44,10 @@ Both boards run the same firmware (`firmware/stm32/`). Keep this table current w
 | Cell balancing | No | No |
 | Board temperature (MCU) | No | TH1 on PA6, fitted (firmware doesn't read it yet) |
 | Charger TS thermistor | TH1 on top, fitted: reads the board, not the cells | TH2 on the back by the cells, hand-fit option; firmware sets `TS_IGNORE` without it |
-| Starts from J1 with no battery | No (U2 latches HIZ) | Not fixed yet |
+| Starts from J1 with no battery | No (U2 latches HIZ) | 5V_EN pull-down, firmware enables the Pi rail (verify) |
+| Recovery flashing | USB DFU from the firmware or SW1 held at power-up; SWD on pogo pads | Same, but SWD on a friction-fit header (J5) |
+| Holder disconnect for J4 builds | No | JP1 solder jumper, cut to make the holders dead |
+| BQ25798 SDRV/BATP/decoupling | Missing (bring-up finding) | Added (C29–C32, R29) |
 | Kit variant | `-kit` (EOL) | None |
 
 ---

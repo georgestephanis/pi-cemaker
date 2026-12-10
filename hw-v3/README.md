@@ -43,7 +43,7 @@ Build and flash the firmware (needs `arm-none-eabi-gcc` and `dfu-util`):
 cd firmware/stm32 && make deps && make && make flash
 ```
 
-J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. J7 beside it brings out an external button input, the charger's INT and CE, and the 5 V enable. J3, J6 and J7 aren't fitted: solder on a header or wires. SWD is on test pads TP6–TP9. See DESIGN.md.
+J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. J7 beside it brings out an external button input, the charger's INT and CE, and the 5 V enable. J3, J5, J6 and J7 aren't fitted: solder on a header or wires. SWD is on J5 (3V3, GND, SWDIO, SWCLK, NRST), with staggered holes that friction-fit a loose header. Hold SW1 at power-up for USB DFU. See DESIGN.md.
 
 ## Changes from v2
 
@@ -57,6 +57,11 @@ Same circuit (plus 2S protection), outline, mounting holes and positions for the
 - **USB-C (J1, J2):** moved 1.5 mm outward, so the socket tip is about 1 mm proud of the board edge and the plug sits flush with the case wall.
 - **2S protection (U8, Q4, Q5):** HY2120 and two back-to-back FETs in BT2's negative lead, so the holders take unprotected cells. J4 bypasses it. No balancing.
 - **NTCs:** TH1 (fitted, next to the MCU) reads board temperature on PA6. TH2 (back, beside the cell ends, 1206, DNP) is an optional hand-fitted cell NTC on the charger's TS pin. Without TH2 the firmware sets `TS_IGNORE`, so charging runs with no cell-temperature limits.
+- **Recovery flashing:** SWD on J5, a friction-fit 1x5 header in place of the TP5–TP9 pads, and SW1 held at power-up jumps to the USB DFU ROM.
+- **J1-only start:** R11 pulls 5V_EN down (was up), so the Pi's buck stays off until the firmware drives PB12 high. Meant to fix v2's no-battery HIZ latch (verify on hardware).
+- **JP1:** a normally-closed solder jumper between the holders and BAT. Cut it on a J4 build to make the holder pads dead.
+- **SW1:** XKB TS-1187A-B-A-B (LCSC C318884). The BOM now has an LCSC column.
+- **BQ25798 datasheet fixes:** 1 nF on SDRV (C29), 100 Ω into BATP (R29), 100 nF at VBUS, PMID and SYS (C30–C32).
 - **C3, C5, C8:** flipped to their correct orientation.
 - **Routing:** a reserved GND run under U4, a GND stub to J6 and a fixed BTST2 track to C10, so every net routes with the new placement.
 - **Silkscreen:** each function block has its own outline (polygons where blocks touch, none overlapping), header pin labels sit over their holes, and the bottom carries the OSHW logo and the repo URL.

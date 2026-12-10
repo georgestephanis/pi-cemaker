@@ -93,7 +93,7 @@ def pick(ref):
     if ref in ("Q2", "Q3"): return "Transistor_FET:Q_PMOS_GSD"   # VCONN switches
     if ref in ("Q4", "Q5"): return None   # DFN with merged drain pads: a box keeps pad numbers
     return {"TP": "Connector:TestPoint", "R": "Device:R", "C": "Device:C", "L": "Device:L", "D": "Device:LED", "TH": "Device:Thermistor_NTC",
-            "Y": "Device:Crystal_GND24", "Q": "Transistor_FET:Q_NMOS_GSD", "SW": "Switch:SW_Push",
+            "Y": "Device:Crystal_GND24", "Q": "Transistor_FET:Q_NMOS_GSD", "SW": "Switch:SW_Push", "JP": "Jumper:SolderJumper_2_Bridged",
             "BT": "Device:Battery_Cell", "H": "Mechanical:MountingHole"}.get(p)   # None -> box (U, J)
 
 

@@ -227,7 +227,23 @@ def dnp(fp):  # optional, hand-fitted: off the PCBA BOM and pos file
     fp.SetDNP(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True); return fp
 for r in ("J3", "J6", "J7"): dnp(b.FindFootprintByReference(r))   # headers: solder on if you use them
 dnp(back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"})))
-dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "GND"})))
+dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "BAT_N"})))
+# 2S protector for bare holder cells: HY2120 opens back-to-back N-FETs in BT2's negative lead (B- -> Q4 -> Q5 -> GND).
+# J4 lands straight on GND/BAT: a wired pack brings its own BMS. ponytail: no balancing, as with protected cells.
+# OV 4.28 V, UV 2.9 V, overcurrent >= 10 A (200 mV across 2x AON7544), short circuit at 1.0 V.
+SON = ("Package_SON", "VSON-8_3.3x3.3mm_P0.65mm_NexFET")   # pads 1-3 S, 4 G, 5 D (merged drain + tab)
+place("Package_SON", "Q4", "AON7544", 14, 40, 0, {"1": "BAT_N", "2": "BAT_N", "3": "BAT_N", "4": "BMS_DO", "5": "BMS_D"}, SON[1])
+place("Package_SON", "Q5", "AON7544", 19, 40, 180, {"1": "GND", "2": "GND", "3": "GND", "4": "BMS_CO", "5": "BMS_D"}, SON[1])
+for q in ("Q4", "Q5"):   # stock pads leave 0.14 mm gaps; AON7544's own land pattern is 0.45 mm wide
+    for p in b.FindFootprintByReference(q).Pads():
+        if p.GetNumber() in ("1", "2", "3", "4"): p.SetSize(V(0.63, 0.48))
+place("Package_TO_SOT_SMD", "U8", "HY2120-CB", 16.5, 45, 0,
+      {"1": "BMS_DO", "2": "BMS_CO", "3": "BMS_CS", "4": "BMS_VC", "5": "BMS_VDD", "6": "BAT_N"}, "SOT-23-6")
+two("r", "R25", "330", 24, 37, 0, "BAT", "BMS_VDD")
+two("r", "R26", "330", 24, 37 + P, 0, "CELL_MID", "BMS_VC")
+two("r", "R27", "2k", 24, 37 + 2 * P, 0, "BMS_CS", "GND")
+two("c", "C27", "100n", 24, 37 + 3 * P, 0, "BMS_VDD", "BAT_N")
+two("c", "C28", "100n", 24, 37 + 4 * P, 0, "BMS_VC", "BAT_N")
 place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric")  # top: keeps PCBA single-sided
 # J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 # TH1 stays fitted and then reads board temperature, not the cells'.
@@ -287,6 +303,7 @@ GROUPS = [("SWD", ["TP6", "TP7", "TP8", "TP9"], ["GND", "DIO", "CLK", "RST"]),
           ("TO PI + VCONN", ["J2", "U5", "Q2", "Q3", "R12", "R13"], None),
           ("PI PWR BTN", ["Q1", "R21", "J3"], None),
           ("STATUS", ["D1", "D2", "D3", "R22", "R23", "R24", "SW1"], None),
+          ("2S PROTECTION (BT1+BT2 ONLY)", ["Q4", "Q5", "U8", "R25", "R26", "R27", "C27", "C28"], None),
           ("BATTERY: J4 OR BT1+BT2 (BACK), NEVER BOTH", ["J4"], None)]
 def traced(refs, close):
     u = boxes(refs, mm(0.3) + mm(close)); u.Inflate(-mm(close), SQ, mm(0.01)); return u
@@ -340,8 +357,6 @@ for g, refs, pins in GROUPS:
         text(g, x2, y2, v=K.GR_TEXT_V_ALIGN_TOP); continue
     t = text(g, x1, y1)
     if not clear(t, g): b.Remove(t); text(g, x2, y2, v=K.GR_TEXT_V_ALIGN_TOP)   # crowded above: label underneath
-t = K.PCB_TEXT(b); t.SetText("PROTECTED 18650 ONLY"); t.SetPosition(V(W / 2, 49.5)); t.SetLayer(K.B_SilkS)
-t.SetTextSize(V(1, 1)); t.SetTextThickness(mm(0.15)); t.SetMirrored(True); b.Add(t)
 
 # ---------------------------------------------------------------- maze router (from power-monitor, 0.1 mm grid)
 G = 0.1
@@ -351,7 +366,7 @@ owner = np.zeros((2, NX, NY), np.int32)        # 0 free, >0 net code, -1 blocked
 LAYERS = (K.F_Cu, K.B_Cu)
 INFL = CLEAR + SIG_W / 2 + 0.05                 # keep-out around foreign copper for SIG_W centrelines
 PWR_W = 0.6
-POWER = {"VBUS", "PMID", "SYS", "BAT", "SW1", "SW2", "SW3", "+5V", "CELL_MID"}
+POWER = {"VBUS", "PMID", "SYS", "BAT", "SW1", "SW2", "SW3", "+5V", "CELL_MID", "BAT_N", "BMS_D"}
 
 def stamp(li, mask, code):
     o = owner[li]
@@ -688,7 +703,8 @@ import csv, itertools
 MPN = {"BQ25798": "BQ25798RQMR", "TPS565208": "TPS565208DDCR", "STM32G0B1CBT6": "STM32G0B1CBT6",
        "AO3401A": "AO3401A", "USBLC6-2SC6": "USBLC6-2SC6", "MCP1703A-3302": "MCP1703AT-3302E/CB",
        "2N7002": "2N7002", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
-       "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB"}
+       "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB",
+       "HY2120-CB": "HY2120-CB", "AON7544": "AON7544"}
 parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference(), hand(f)) for f in b.GetFootprints() if f.GetReference()[0] != "H" and not f.IsDNP() and f.GetReference()[:2] != "TP"),
                key=lambda t: (t[3], t[0], t[1]))
 with open(os.path.join(HERE, f"pi-ups-v3{SUF}-bom.csv"), "w", newline="") as fh:

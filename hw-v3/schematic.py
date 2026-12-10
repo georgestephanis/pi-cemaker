@@ -91,6 +91,7 @@ def box_symbol(lib_id, pads):
 def pick(ref):
     p = re.sub(r"\d", "", ref)
     if ref in ("Q2", "Q3"): return "Transistor_FET:Q_PMOS_GSD"   # VCONN switches
+    if ref in ("Q4", "Q5"): return None   # DFN with merged drain pads: a box keeps pad numbers
     return {"TP": "Connector:TestPoint", "R": "Device:R", "C": "Device:C", "L": "Device:L", "D": "Device:LED", "TH": "Device:Thermistor_NTC",
             "Y": "Device:Crystal_GND24", "Q": "Transistor_FET:Q_NMOS_GSD", "SW": "Switch:SW_Push",
             "BT": "Device:Battery_Cell", "H": "Mechanical:MountingHole"}.get(p)   # None -> box (U, J)

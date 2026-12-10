@@ -139,11 +139,14 @@ Done:
   Their height along the edge is unchanged.
 - C3, C5, C8, R9 and R11 turned around so their signal pads face the pins they serve. R3 and C18 look backwards
   but aren't: their GND pads take fixed ties (U2's boxed-in GND vias, and C19).
+- 2S protection for BT1/BT2, so the holders take unprotected cells. U8 (HY2120-CB) watches each cell
+  (BAT and `CELL_MID` against B-) and opens Q4/Q5 (back-to-back AON7544, ~5 mΩ each) in BT2's negative
+  lead: B- (`BAT_N`) → Q4 → Q5 → GND. Trips: 4.28 V over, 2.90 V under, ≥10 A over-current (200 mV across
+  the FETs), short circuit at 1.0 V. J4 lands straight on GND/BAT and bypasses it: a wired pack brings
+  its own BMS. ponytail: no balancing (protected cells don't balance either).
 
 To do, from the v2 list:
-- Add a 2S BMS on the board (protection IC plus FETs: over- and under-voltage, over-current and
-  short-circuit) so BT1/BT2 can take unprotected cells. Sense `CELL_MID` and balance the cells across
-  it. Today `CELL_MID` is only a trace between BT1 and BT2, and the silkscreen says protected cells only.
+- Balance the cells across `CELL_MID`, or at least let the MCU read it.
 - Make recovery flashing button-only. Normal updates already go over USB DFU on J2 (`reboot-bootloader`,
   then `make flash`). J1 has no data lines. Two backups for firmware that can't reach the ROM:
   - Have the firmware check SW1 first thing at boot and jump to DFU if it's held. Optionally also wire

@@ -5,7 +5,7 @@ Over that link the STM32G0B1 reports battery voltage, percent, charging, input p
 USB HID Power Device, and is meant to offer a 5 V / 5 A PD contract over J2. v1 lives in [`../hw/`](../hw/).
 The STM32 firmware (`firmware/stm32/`) builds; its USB PD (UCPD) policy is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
 
-Power it from **either** two protected 18650s in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
+Power it from **either** two 18650s (protected or not: U8 guards them) in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
 pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never both.
 
 ## Files
@@ -58,9 +58,10 @@ J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare 
 | Top | ![v2 top](../hw-v2/render-top.png) | ![v3 top](render-top.png) |
 | Bottom | ![v2 bottom](../hw-v2/render-bottom.png) | ![v3 bottom](render-bottom.png) |
 
-Same circuit, outline, mounting holes and positions for the connectors, LEDs, SW1 and J4. What changed:
+Same circuit (plus 2S protection), outline, mounting holes and positions for the connectors, LEDs, SW1 and J4. What changed:
 
 - **USB-C (J1, J2):** moved 1.5 mm outward, so the socket tip is about 1 mm proud of the board edge and the plug sits flush with the case wall.
+- **2S protection (U8, Q4, Q5):** HY2120 and two back-to-back FETs in BT2's negative lead, so the holders take unprotected cells. J4 bypasses it. No balancing.
 - **C3, C5, C8:** flipped to their correct orientation.
 - **Routing:** a reserved GND run under U4, a GND stub to J6 and a fixed BTST2 track to C10, so every net routes with the new placement.
 - **Silkscreen:** each function block has its own outline (polygons where blocks touch, none overlapping), header pin labels sit over their holes, and the bottom carries the OSHW logo and the repo URL.

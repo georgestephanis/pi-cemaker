@@ -144,3 +144,16 @@ soldered to the holder pads, whose contact lands at that height.
     pin forces the ROM. Check the details in AN2606/RM0444.
   - Replace the TP5–TP9 SWD pogo pads with a 1x5 0.1" row (3V3, GND, SWDIO, SWCLK, NRST) of staggered
     "locking" holes, so a loose header friction-fits while flashing. Keep it clear of BT1/BT2 on the back.
+- Make J1 alone start the board, so flashing and bench work need no battery. On v2, J1 power-up with no
+  battery leaves U2 in HIZ with the VSYS_SHORT flag (FAULT_FLAG_1 = 0x80): SYS stays under 2.2 V during the
+  ramp. One suspect: R11 pulls `5V_EN` up, so U3 starts loading SYS as soon as 3V3 appears. Try a pull-down
+  on `5V_EN` (the firmware turns the Pi rail on) and check SYS's start-up load against the datasheet **(verify)**.
+- Put a normally-closed solder jumper (a cuttable trace) between BT2+ and `BAT`, so a build that uses J4
+  can make the holder pads dead. Not a 0 Ω part: it carries the full battery current.
+- Give SW1 a part JLC stocks and put its LCSC number in the BOM. The v2 boards came back without it.
+- BQ25798 datasheet fixes found during bring-up: 1 nF from SDRV to GND, 100 Ω in series with BATP, and
+  0.1 µF caps at VBUS, PMID and SYS.
+- Turn C3, C5, C8, R9 and R11 around so their signal pads face the pin they serve (shorter traces). R3 and C18 face
+  the way they do on purpose: their GND pads take fixed ties.
+- Keep the outline, mounting holes, USB-C heights along the edge, LEDs, SW1 and J4 where v2 has them, so cases and
+  cradles carry over. Only the USB-C depth changes (the 1 mm above).

@@ -1,0 +1,52 @@
+# hw-v3/: Pi UPS board, v3 (draft) (STM32G0B1)
+
+A 2S 18650 UPS for a Raspberry Pi. One USB-C cable from J2 to the Pi carries 5.14 V and USB data.
+Over that link the STM32G0B1 reports battery voltage, percent, charging, input present and runtime as a
+USB HID Power Device, and is meant to offer a 5 V / 5 A PD contract over J2. v1 lives in [`../hw/`](../hw/).
+The STM32 firmware (`firmware/stm32/`) builds; its USB PD (UCPD) policy is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
+
+Power it from **either** two protected 18650s in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
+pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never both.
+
+## Files
+
+| File | What |
+|---|---|
+| `build.py` | Source of truth. Places parts, assigns nets, routes, pours GND, writes the board and BOM. |
+| `schematic.py` | Writes `pi-ups-v3.kicad_sch` from the board and checks KiCad's netlist of it matches. |
+| `export.sh` | Build, DRC, schematic, ERC, PDF, gerbers, drill, pos, zip, 3D renders, per-layer copper SVGs. Runs twice: the PCBA board, then `pi-ups-v3-kit` (`build.py kit`). |
+| `pi-ups-v3.kicad_pcb`, `pi-ups-v3.kicad_pro`, `pi-ups-v3.kicad_sch`, `pi-ups-v3-bom.csv`, `pi-ups-v3-pos.csv`, `pi-ups-v3-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-v3-F_Cu.svg`, `pi-ups-v3-B_Cu.svg` | Generated. Don't hand-edit. |
+| `pi-ups-v3-kit.*`, `pi-ups-v3-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
+
+## Kit board
+
+`pi-ups-v3-kit` is for people who want to solder most of the board themselves. It has the same circuit and outline,
+but most passives and the LEDs are 0805. The fab places only the fine-pitch ICs, the USB-C jacks and the 0603s near them.
+Those are the parts listed in `pi-ups-v3-kit-pos.csv` and marked `fab` in the `Fit` column of `pi-ups-v3-kit-bom.csv`. You solder the `hand` lines.
+Costs are in [docs/COST_ESTIMATE.md](../docs/COST_ESTIMATE.md).
+
+## Build
+
+```bash
+hw-v3/export.sh
+```
+
+It needs KiCad 9 (`kicad-cli` on the PATH and KiCad's bundled Python, which has `pcbnew`). It stops on
+any DRC error, unconnected item or ERC error. Routing takes a few minutes.
+
+## Firmware side
+
+`firmware/include/gauge.h` turns BQ25798 VBAT/IBAT readings into percent and runtime.
+Test it with:
+
+```bash
+cc -O2 -Wall -Ifirmware/include -o /tmp/test_gauge firmware/tests/test_gauge.c && /tmp/test_gauge
+```
+
+Build and flash the firmware (needs `arm-none-eabi-gcc` and `dfu-util`):
+
+```bash
+cd firmware/stm32 && make deps && make && make flash
+```
+
+J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. J7 beside it brings out an external button input, the charger's INT and CE, and the 5 V enable. J3, J6 and J7 aren't fitted: solder on a header or wires. SWD is on test pads TP6–TP9. See DESIGN.md.

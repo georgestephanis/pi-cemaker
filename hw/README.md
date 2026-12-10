@@ -1,4 +1,6 @@
-# hw/: Pi UPS board
+# hw/: Pi UPS board, v1 (RP2040) (EOL)
+
+**End of life:** never fabricated and not maintained. Use [`../hw-v3/`](../hw-v3/) (or [`../hw-v2/`](../hw-v2/)). The RP2040 firmware stays because [`../hw-mod/`](../hw-mod/) runs it on a Pico.
 
 A 2S 18650 UPS for a Raspberry Pi. One USB-C cable from J2 to the Pi carries 5.14 V and USB data.
 Over that link the RP2040 reports battery voltage, percent, charging, input present and runtime as a

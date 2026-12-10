@@ -24,13 +24,34 @@ Unlike traditional complex DIY or commercial UPS designs that require multi-boar
 - **Not just a UPS:** The same board powers a Pi laptop or cyberdeck, and the Pi reads battery and charging state over USB instead of GPIO and custom software. See [`docs/USE_CASES.md`](docs/USE_CASES.md).
 - **Ubiquitous Cells:** Uses two standard, user-replaceable 18650 cells in onboard clips (or an external 2S pack).
 - **5 V to the Pi 5:** 5.14 V from a TPS565208 buck. `hw/` advertises Type-C 3 A. `hw-v2/` has a USB PD source for the Pi 5's 5 V / 5 A mode (1.6 A downstream USB), but the PD source policy isn't written yet. The PD sink on J1 is (`firmware/stm32/pd.c`).
-- **One MCU:** RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`), running open-source C firmware built on TinyUSB.
+- **One MCU:** RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`, `hw-v3/`), running open-source C firmware built on TinyUSB.
+
+### v2 vs v3
+
+Both boards run the same firmware (`firmware/stm32/`). Keep this table current when either board or the firmware changes.
+
+| | [v2](hw-v2/) | [v3](hw-v3/) |
+|---|---|---|
+| Status | Built, in bring-up | Draft, not ordered |
+| MCU | STM32G0B1 | STM32G0B1 |
+| Outline, mounting holes, LEDs, SW1, J4 | 100 × 58 mm | Same, so cases and cradles carry over |
+| USB-C J1/J2 | 0.5 mm inside the edge | 1 mm past the edge, flush with a case wall |
+| USB PD in (J1, sink) | Firmware written, untested on hardware | Same firmware |
+| USB PD out to the Pi (J2, 5 V / 5 A) | Hardware only, firmware not written | Same |
+| USB HID UPS + CLI over J2 | Yes | Yes |
+| 18650 holders (BT1/BT2) | Protected cells only | Unprotected cells OK: 2S protection (HY2120, U8) |
+| Wired 2S pack (J4) | Yes, pack brings its BMS | Same |
+| Cell balancing | No | No |
+| Board temperature (MCU) | No | TH1 on PA6, fitted (firmware doesn't read it yet) |
+| Charger TS thermistor | TH1 on top, fitted: reads the board, not the cells | TH2 on the back by the cells, hand-fit option; firmware sets `TS_IGNORE` without it |
+| Starts from J1 with no battery | No (U2 latches HIZ) | Not fixed yet |
+| Kit variant | `-kit` (EOL) | None |
 
 ---
 
 ## 📐 System Architecture at a Glance
 
-The diagram is the original concept. The boards that exist are generated in [`hw/`](hw/DESIGN.md) (RP2040, HUSB238, BQ25798 charger, TPS565208 5 V buck, Type-C 3 A to the Pi) and [`hw-v2/`](hw-v2/DESIGN.md) (STM32G0B1 with USB PD source for 5 V / 5 A, PD sink written, source not yet), plus the hand-solderable [`hw-mod/`](hw-mod/DESIGN.md) kit.
+The diagram is the original concept. The boards that exist are generated in [`hw/`](hw/DESIGN.md) (RP2040, HUSB238, BQ25798 charger, TPS565208 5 V buck, Type-C 3 A to the Pi) and [`hw-v2/`](hw-v2/DESIGN.md) and [`hw-v3/`](hw-v3/DESIGN.md) (STM32G0B1 with USB PD source for 5 V / 5 A, PD sink written, source not yet; see [v2 vs v3](#v2-vs-v3)), plus the hand-solderable [`hw-mod/`](hw-mod/DESIGN.md) kit.
 
 ```text
 USB-C PD In (9–20V)                                             Raspberry Pi 5

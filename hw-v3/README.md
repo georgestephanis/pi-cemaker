@@ -50,3 +50,18 @@ cd firmware/stm32 && make deps && make && make flash
 ```
 
 J6 on the bottom edge brings out 3V3, GND, a UART (PA2/PA3), I2C and four spare GPIO/ADC pins. J7 beside it brings out an external button input, the charger's INT and CE, and the 5 V enable. J3, J6 and J7 aren't fitted: solder on a header or wires. SWD is on test pads TP6–TP9. See DESIGN.md.
+
+## Changes from v2
+
+| | v2 | v3 |
+|---|---|---|
+| Top | ![v2 top](../hw-v2/render-top.png) | ![v3 top](render-top.png) |
+| Bottom | ![v2 bottom](../hw-v2/render-bottom.png) | ![v3 bottom](render-bottom.png) |
+
+Same circuit, outline, mounting holes and positions for the connectors, LEDs, SW1 and J4. What changed:
+
+- **USB-C (J1, J2):** moved 1.5 mm outward, so the socket tip is about 1 mm proud of the board edge and the plug sits flush with the case wall.
+- **C3, C5, C8:** flipped to their correct orientation.
+- **Routing:** a reserved GND run under U4, a GND stub to J6 and a fixed BTST2 track to C10, so every net routes with the new placement.
+- **Silkscreen:** each function block has its own outline (polygons where blocks touch, none overlapping), header pin labels sit over their holes, and the bottom carries the OSHW logo and the repo URL.
+- **Licence:** hardware is CERN-OHL-S v2 (repo root `LICENSE`).

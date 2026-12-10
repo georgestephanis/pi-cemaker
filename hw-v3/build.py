@@ -259,8 +259,8 @@ def oshw(cx, cy):
         for x, y in re.findall(r"\(xy ([-\d.]+) ([-\d.]+)\)", pts): p.Append(mm(cx - float(x)), mm(cy + float(y)))  # mirrored: read from below
         s = K.PCB_SHAPE(b); s.SetShape(K.SHAPE_T_POLY); s.SetPolyShape(p); s.SetFilled(True); s.SetWidth(0)
         s.SetLayer(K.B_SilkS); b.Add(s)
-oshw(65, 52)
-t = K.PCB_TEXT(b); t.SetText("github.com/georgestephanis/pi-cemaker"); t.SetPosition(V(38, 52)); t.SetLayer(K.B_SilkS)
+oshw(84, 52.5)   # left of the J6 row seen from below, clear of its holes
+t = K.PCB_TEXT(b); t.SetText("github.com/georgestephanis/pi-cemaker"); t.SetPosition(V(38, 51.2)); t.SetLayer(K.B_SilkS)
 t.SetMirrored(True); t.SetTextSize(V(1.0, 1.0)); t.SetTextThickness(mm(0.15)); b.Add(t)
 
 # Function outlines: a plain rectangle round each block's courtyards where it touches no other part or block,

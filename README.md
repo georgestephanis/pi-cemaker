@@ -102,4 +102,4 @@ To start developing in this repository:
 
 ## 📄 License
 - **Hardware:** [CERN-OHL-S v2](LICENSE) (strongly reciprocal: changed versions you distribute must be shared under the same licence)
-- **Firmware:** MIT or GPL-3.0
+- **Firmware:** [GPL-3.0-or-later](firmware/LICENSE). It builds on TinyUSB (MIT), pico-sdk (BSD-3-Clause) and ARM/ST CMSIS (Apache-2.0), which keep their own licences.

@@ -50,11 +50,11 @@ A 2S pack with its own BMS and a JST VH lead costs about the same. Very cheap ce
 | Setup and stencil, top side only | $10–35 | $10–35 |
 | Extended-part loading fees (~8–12 non-basic parts at ~$3 each) | $25–35 | $25–35 |
 | Solder joints (~250–300 per board) | ~$2–3 | ~$40–50 |
-| Through-hole connectors (J3, J4 on hw/; just J4 on hw-v2, whose J3/J6/J7 are DNP) | $0–5 | $10–30 |
+| Through-hole connectors (J3, J4 on hw/; none on hw-v2: J3/J6/J7 are DNP and its JLC files leave J4 to hand-solder) | $0–5 | $10–30 |
 
 Every assembled part is on the top side. The holders (BT1, BT2) are the only parts on the back, and they're marked do-not-place,
 so the board needs single-sided assembly only. Setup costs about $10 on the economic line and $25–35 on the standard line.
-The 0.4 mm-pitch VQFN BQ25798 may need the standard line. To save the THT fee, leave J3 and J4 off and solder them yourself. On hw-v2, J3, J6 and J7 are already DNP.
+The 0.4 mm-pitch VQFN BQ25798 may need the standard line. To save the THT fee, leave J3 and J4 off and solder them yourself. On hw-v2, J3, J6 and J7 are already DNP and the JLC files already leave J4 off.
 
 ## Totals
 

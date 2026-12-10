@@ -180,7 +180,7 @@ place("Package_TO_SOT_SMD", "U5", "USBLC6-2SC6", 86, 22, 0,
 # while the MCU is unpowered (verify).
 MX, MY = 66.0, 28.0
 st = {"4": "+3V3", "5": "+3V3", "6": "+3V3", "7": "GND", "10": "NRST",
-      "11": "PA0", "12": "PA1", "13": "UART_TX", "14": "UART_RX", "15": "PA4", "16": "PA5",
+      "11": "PA0", "12": "PA1", "13": "UART_TX", "14": "UART_RX", "15": "PA4", "16": "PA5", "17": "NTC_BRD",
       "19": "LED1", "20": "LED2", "21": "LED3", "22": "BTN", "23": "PWRBTN_DRV", "24": "5V_EN",
       "27": "CC2", "28": "CC1", "29": "CC1", "32": "CC2", "33": "DM_OUT", "34": "DP_OUT", "35": "SWDIO", "36": "SWCLK",
       "37": "VCONN1_EN", "38": "CC1_OUT", "40": "CC2_OUT", "42": "VCONN2_EN", "44": "CHG_INT", "45": "SCL", "46": "SDA"}
@@ -244,7 +244,12 @@ two("r", "R26", "330", 24, 37 + P, 0, "CELL_MID", "BMS_VC")
 two("r", "R27", "2k", 24, 37 + 2 * P, 0, "BMS_CS", "GND")
 two("c", "C27", "100n", 24, 37 + 3 * P, 0, "BMS_VDD", "BAT_N")
 two("c", "C28", "100n", 24, 37 + 4 * P, 0, "BMS_VC", "BAT_N")
-place("Resistor_SMD", "TH1", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_0603_1608Metric")  # top: keeps PCBA single-sided
+# Two NTCs on separate pins, so both can be fitted. TH1 (top, assembled) reads board temperature on PA6 through R28.
+# TH2 (back, beside the cell ends, DNP, 1206 for the iron) is the optional cell NTC on the charger's TS pin. Without it
+# TS sits at the R7/R8 divider (85 % REGN, reads below 0 °C), and firmware sets TS_IGNORE so charging still runs.
+dnp(back(place("Resistor_SMD", "TH2", "10k NTC", 96.5, 30, 90, {"1": "TS", "2": "GND"}, "R_1206_3216Metric")))
+place("Resistor_SMD", "TH1", "10k NTC", 65, 36.5, 0, {"1": "NTC_BRD", "2": "GND"}, "R_0603_1608Metric")
+two("r", "R28", "10k", 65, 40 if KIT else 39, 0, "+3V3", "NTC_BRD")
 # J4: 2S pack with its own BMS, P- / P+. VH (10 A) not XH (3 A): a Pi 5 can pull ~4 A from the pack.
 # TH1 stays fitted and then reads board temperature, not the cells'.
 dnp(place("Connector_JST", "J4", "2S pack", J4_X, J4_Y, 0, {"1": "GND", "2": "BAT"}, "JST_VH_B2P-VH_1x02_P3.96mm_Vertical"))  # THT: cheaper to hand-fit
@@ -303,6 +308,7 @@ GROUPS = [("SWD", ["TP6", "TP7", "TP8", "TP9"], ["GND", "DIO", "CLK", "RST"]),
           ("TO PI + VCONN", ["J2", "U5", "Q2", "Q3", "R12", "R13"], None),
           ("PI PWR BTN", ["Q1", "R21", "J3"], None),
           ("STATUS", ["D1", "D2", "D3", "R22", "R23", "R24", "SW1"], None),
+          ("BOARD NTC", ["TH1", "R28"], None),
           ("2S PROTECTION (BT1+BT2 ONLY)", ["Q4", "Q5", "U8", "R25", "R26", "R27", "C27", "C28"], None),
           ("BATTERY: J4 OR BT1+BT2 (BACK), NEVER BOTH", ["J4"], None)]
 def traced(refs, close):
@@ -357,6 +363,9 @@ for g, refs, pins in GROUPS:
         text(g, x2, y2, v=K.GR_TEXT_V_ALIGN_TOP); continue
     t = text(g, x1, y1)
     if not clear(t, g): b.Remove(t); text(g, x2, y2, v=K.GR_TEXT_V_ALIGN_TOP)   # crowded above: label underneath
+
+t = K.PCB_TEXT(b); t.SetText("CELL NTC (OPT)"); t.SetPosition(V(94.6, 30)); t.SetLayer(K.B_SilkS); t.SetTextAngleDegrees(90)
+t.SetTextSize(V(0.8, 0.8)); t.SetTextThickness(mm(0.12)); t.SetMirrored(True); b.Add(t)
 
 # ---------------------------------------------------------------- maze router (from power-monitor, 0.1 mm grid)
 G = 0.1

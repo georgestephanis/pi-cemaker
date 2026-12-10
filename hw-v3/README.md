@@ -62,6 +62,7 @@ Same circuit (plus 2S protection), outline, mounting holes and positions for the
 
 - **USB-C (J1, J2):** moved 1.5 mm outward, so the socket tip is about 1 mm proud of the board edge and the plug sits flush with the case wall.
 - **2S protection (U8, Q4, Q5):** HY2120 and two back-to-back FETs in BT2's negative lead, so the holders take unprotected cells. J4 bypasses it. No balancing.
+- **NTCs:** TH1 (fitted, next to the MCU) reads board temperature on PA6. TH2 (back, beside the cell ends, 1206, DNP) is an optional hand-fitted cell NTC on the charger's TS pin. Without TH2 the firmware sets `TS_IGNORE`, so charging runs with no cell-temperature limits.
 - **C3, C5, C8:** flipped to their correct orientation.
 - **Routing:** a reserved GND run under U4, a GND stub to J6 and a fixed BTST2 track to C10, so every net routes with the new placement.
 - **Silkscreen:** each function block has its own outline (polygons where blocks touch, none overlapping), header pin labels sit over their holes, and the bottom carries the OSHW logo and the repo URL.

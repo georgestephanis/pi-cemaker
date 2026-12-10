@@ -53,6 +53,13 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     if (!board_i2c_read(BQ, 0x2E, &ctl, 1)) return;
     if (!(ctl & 0x80)) { bq25798_init(); return; }  // charger missed init at boot, or reset itself
     if (!board_i2c_read(BQ, 0x1B, st, sizeof st) || !board_i2c_read(BQ, 0x31, adc, sizeof adc)) return;
+    // hw-v3's cell NTC (TH2) is hand-fitted. Missing, TS sits at the bias divider (~85 % of REGN), which the
+    // charger reads as below 0 °C and stops charging. A fitted 103AT reads under 81 % even at -20 °C, so above
+    // 83 % (850 x 0.0977 %) means no NTC: set TS_IGNORE (REG18 bit 0). The watchdog is off, so it sticks.
+    // ponytail: an NTC that breaks open later also looks unfitted and loses the cell-temperature cutoff.
+    uint8_t ntc;
+    bool no_ntc = be16(adc + 14) > 850;
+    if (board_i2c_read(BQ, 0x18, &ntc, 1) && (ntc & 1) != no_ntc) board_i2c_write(BQ, 0x18, (ntc & ~1) | no_ntc);
     // A full 15-bit ADC pass takes ~250 ms and VBAT reads 0 until then. Seeding the gauge from that would latch 0 %.
     // ponytail: a 2S pack under 5 V (missing or dead) also lands here, so telemetry keeps its boot defaults.
     if (be16(adc + 10) < 5000) return;

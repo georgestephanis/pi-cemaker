@@ -144,6 +144,11 @@ Done:
   lead: B- (`BAT_N`) → Q4 → Q5 → GND. Trips: 4.28 V over, 2.90 V under, ≥10 A over-current (200 mV across
   the FETs), short circuit at 1.0 V. J4 lands straight on GND/BAT and bypasses it: a wired pack brings
   its own BMS. ponytail: no balancing (protected cells don't balance either).
+- Two NTCs on separate pins, so either or both can be fitted. TH1 (0603, assembled, beside U4) reads board
+  temperature on PA6 through R28 (10k to 3V3); nothing reads it yet. TH2 (1206, DNP, back side beside the
+  cell ends) is the cell NTC on U2's TS pin. With TH2 missing, TS sits at the R7/R8 bias (~85 % of REGN),
+  which the charger reads as below 0 °C. The firmware sees TS_ADC (REG3F) above 83 % and sets `TS_IGNORE`
+  (REG18 bit 0), so charging runs with no cell-temperature limits. Fit TH2 against a cell to get them back.
 
 To do, from the v2 list:
 - Balance the cells across `CELL_MID`, or at least let the MCU read it.

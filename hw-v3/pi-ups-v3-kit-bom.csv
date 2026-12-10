@@ -17,7 +17,7 @@ Qty,Value,Footprint,MPN,Refs,Fit
 1,USB-C to Pi,USB_C_Receptacle_HRO_TYPE-C-31-M-12,TYPE-C-31-M-12,J2,fab
 3,100k,R_0805_2012Metric,,R21 R13 R12,hand
 3,100n,C_0805_2012Metric,,C28 C27 C11,hand
-3,10k,R_0805_2012Metric,,R20 R11 R10,hand
+4,10k,R_0805_2012Metric,,R28 R20 R11 R10,hand
 1,10u 16V,C_0805_2012Metric,,C7,hand
 5,10u 25V,C_0805_2012Metric,,C13 C12 C4 C3 C2,hand
 3,1k,R_0805_2012Metric,,R24 R23 R22,hand

@@ -23,14 +23,14 @@ Unlike traditional complex DIY or commercial UPS designs that require multi-boar
 - **Native USB HID UPS (Plug & Play):** Emulates standard USB HID Power Device Class (`0x84` / `0x85`). Linux (`upower`, `systemd-logind`, `NUT`) natively recognizes it as a system battery—giving you desktop battery status and automated clean shutdown out of the box with **zero software to install**.
 - **Not just a UPS:** The same board powers a Pi laptop or cyberdeck, and the Pi reads battery and charging state over USB instead of GPIO and custom software. See [`docs/USE_CASES.md`](docs/USE_CASES.md).
 - **Ubiquitous Cells:** Uses two standard, user-replaceable 18650 cells in onboard clips (or an external 2S pack).
-- **5 V to the Pi 5:** 5.14 V from a TPS565208 buck. `hw/` advertises Type-C 3 A. `hw-v2/` has a USB PD source for the Pi 5's 5 V / 5 A mode (1.6 A downstream USB), but the PD policy isn't written yet.
+- **5 V to the Pi 5:** 5.14 V from a TPS565208 buck. `hw/` advertises Type-C 3 A. `hw-v2/` has a USB PD source for the Pi 5's 5 V / 5 A mode (1.6 A downstream USB), but the PD source policy isn't written yet. The PD sink on J1 is (`firmware/stm32/pd.c`).
 - **One MCU:** RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`), running open-source C firmware built on TinyUSB.
 
 ---
 
 ## 📐 System Architecture at a Glance
 
-The diagram is the original concept. The boards that exist are generated in [`hw/`](hw/DESIGN.md) (RP2040, HUSB238, BQ25798 charger, TPS565208 5 V buck, Type-C 3 A to the Pi) and [`hw-v2/`](hw-v2/DESIGN.md) (STM32G0B1 with USB PD source for 5 V / 5 A, PD policy not written yet), plus the hand-solderable [`hw-mod/`](hw-mod/DESIGN.md) kit.
+The diagram is the original concept. The boards that exist are generated in [`hw/`](hw/DESIGN.md) (RP2040, HUSB238, BQ25798 charger, TPS565208 5 V buck, Type-C 3 A to the Pi) and [`hw-v2/`](hw-v2/DESIGN.md) (STM32G0B1 with USB PD source for 5 V / 5 A, PD sink written, source not yet), plus the hand-solderable [`hw-mod/`](hw-mod/DESIGN.md) kit.
 
 ```text
 USB-C PD In (9–20V)                                             Raspberry Pi 5

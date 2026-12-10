@@ -11,9 +11,9 @@ Claims marked **(verify)** have not been checked against a datasheet yet (AGENTS
 Check them before ordering boards.
 
 **Firmware:** `firmware/stm32/` builds the shared sources for this board (TinyUSB HID + CDC, the
-BQ25798 over I2C1, `gauge.h` for SoC). Not done yet: a UCPD sink and source policy. Until then J1
-stays at 5 V Type-C current through UCPD1's dead-battery Rd, and J2 has no Rp, so the Pi limits
-itself to 600 mA on USB.
+BQ25798 over I2C1, `gauge.h` for SoC, and `pd.c`, a UCPD1 sink on J1). The sink takes the highest fixed PDO up to 12 V
+and sets the BQ25798's IINDPM to the contract's current **(untested on hardware)**. Not done yet: the
+UCPD2 source policy. Until then J2 has no Rp, so the Pi limits itself to 600 mA on USB.
 
 ```
 J1 USB-C in ── CC1/CC2 ── STM32 UCPD1 (sink: asks for 12 V)
@@ -38,8 +38,8 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 With a flat pack, the MCU is unpowered, so UCPD1 can't present Rd and a Type-C source won't turn on
 VBUS. To avoid that, UCPD1_DBCC1/DBCC2 (PA9/PA10) are tied to CC1/CC2. That gives the dead-battery
 Rd in hardware **(verify the pairing and behaviour in RM0444)**. The source then gives 5 V, and the
-BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up and the LDO starts the MCU. Planned: firmware then
-clears the dead-battery strobe and negotiates 12 V (no UCPD sink policy yet).
+BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up and the LDO starts the MCU. Firmware then enables
+UCPD1's own Rd, clears the dead-battery strobe and negotiates 12 V (`firmware/stm32/pd.c`).
 
 ## The 5 A path to a Pi 5
 

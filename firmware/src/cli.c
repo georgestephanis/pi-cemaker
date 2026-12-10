@@ -61,6 +61,12 @@ static void print_status(void) {
              t->ac_present ? "CONNECTED" : "DISCONNECTED", t->v_bus_in_mv);
     cli_puts(buf);
 
+#if defined(BOARD_STM32) && BOARD_STM32
+    if (pd_ma) snprintf(buf, sizeof(buf), "USB PD Input:    %u mV, %u mA contract\r\n", pd_mv, pd_ma);
+    else snprintf(buf, sizeof(buf), "USB PD Input:    no contract (5 V Type-C)\r\n");
+    cli_puts(buf);
+#endif
+
     snprintf(buf, sizeof(buf), "Battery Pack:    %u mV | SoC: %u%% | State: %s\r\n",
              t->v_bat_mv, t->soc_pct,
              t->charging ? "CHARGING" : (t->discharging ? "DISCHARGING" : "IDLE/FULL"));

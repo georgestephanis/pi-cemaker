@@ -1,4 +1,4 @@
-// board.h: hw-v2 (STM32G0B1CBT6) support used by the shared firmware sources.
+// board.h: hw-v2/hw-v3 (STM32G0B1CBT6) support used by the shared firmware sources.
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>

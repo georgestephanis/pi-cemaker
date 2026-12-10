@@ -21,10 +21,12 @@ FP = {
     "cb":   ("Capacitor_SMD", "C_0805_2012Metric"),
     "c6":   ("Capacitor_SMD", "C_0603_1608Metric"),
     "r6":   ("Resistor_SMD", "R_0603_1608Metric"),
+    "c4":   ("Capacitor_SMD", "C_0402_1005Metric"),
+    "r4":   ("Resistor_SMD", "R_0402_1005Metric"),
     "led":  ("LED_SMD", "LED_0603_1608Metric"),
     "l":    ("Inductor_SMD", "L_Bourns_SRP7028A_7.3x6.6mm"),
     "usbc": ("Connector_USB", "USB_C_Receptacle_HRO_TYPE-C-31-M-12"),
-    "sw":   ("Button_Switch_SMD", "SW_SPST_TL3342"),
+    "sw":   ("Button_Switch_SMD", "SW_Push_1P1T_XKB_TS-1187A"),
     "bat":  ("Battery", "BatteryHolder_Keystone_1042_1x18650"),
 }
 P = 1.6   # resistor stack pitch
@@ -113,10 +115,10 @@ BAT_X, BAT_Y1, BAT_Y2 = 49.0, 13.5, 36.5     # holder centres (back side); x dod
 J4_X, J4_Y = 14.0, 52.5    # below the holders: its pins must not land under them
 place("Package_DFN_QFN", "U2", "BQ25798", BX, BY, 0,
       {"2": "VBUS", "3": "VBUS", "4": "BTST1", "5": "REGN", "8": "VBUS", "9": "VBUS",
-       "10": "GND", "11": "GND", "13": "CE", "14": "SCL", "15": "SDA", "16": "TS", "17": "ILIM", "18": "BAT",
-       "19": "BTST2", "20": "PROG", "21": "CHG_INT", "22": "BAT", "23": "BAT", "25": "SYS", "26": "SW2",
+       "10": "GND", "11": "GND", "13": "CE", "14": "SCL", "15": "SDA", "16": "TS", "17": "ILIM", "18": "BATP",
+       "19": "BTST2", "20": "PROG", "21": "CHG_INT", "22": "BAT", "23": "BAT", "24": "SDRV", "25": "SYS", "26": "SW2",
        "27": "GND", "28": "SW1", "29": "PMID"},
-      "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm")   # STAT, QON, SDRV open: no LED, no ship FET
+      "Texas_RQM0029A_VQFN-29_4x4mm_P0.4mm")   # STAT, QON open: no LED. No ship FET, so SDRV gets C29 (datasheet)
 two("l", "L1", "1u", BX, BY - 11.7, 0, "SW1", "SW2")
 two("cb", "C2", "10u 25V", BX - 7.8, BY - 1.95, 90, "VBUS", "GND")
 two("cb", "C3", "10u 25V", BX - 5.85, BY - 5.85, 180, "PMID", "GND")
@@ -133,6 +135,12 @@ two("r6", "R5", "ILIM hi", BX + 9.75, BY + 5.33, 0, "REGN", "ILIM")
 two("r6", "R6", "ILIM lo", BX + 9.75, BY + 7.41, 0, "ILIM", "GND")
 two("r6", "R7", "5k23", BX + 9.75, BY + 9.49, 0, "REGN", "TS")
 two("r6", "R8", "30k1", BX + 9.75, BY + 11.57, 0, "TS", "GND")
+# Datasheet extras: BATP senses the cell through 100R, SDRV needs 1 nF with no ship FET, 100n at VBUS/PMID/SYS by the pins.
+two("r4", "R29", "100R", BX + 3.1, BY + 5.6, 270, "BATP", "BAT")
+two("c4", "C29", "1n 50V", BX + 3.05, BY - 3.6, 90, "SDRV", "GND")
+two("c4", "C30", "100n", BX - 3.4, BY + 3.2, 0, "VBUS", "GND")
+two("c4", "C31", "100n", BX - 2.6, BY - 3.4, 90, "PMID", "GND")
+two("c4", "C32", "100n", BX + 1.4, BY - 4.1, 90, "SYS", "GND")
 
 # ---------------------------------------------------------------- 5V1 buck: TPS565208
 UX, UY = 48.0, 14.0
@@ -146,7 +154,9 @@ two("cb", "C14", "22u 10V", UX + 9, UY - 6.5, 90, "+5V", "GND")
 two("cb", "C15", "22u 10V", UX + 11.5, UY - 6.5, 90, "+5V", "GND")
 two("r", "R9", "57k6", UX + 4, UY + 0.5, 180, "+5V", "FB")
 two("r", "R10", "10k", UX + 4, UY + 0.5 + P, 0, "FB", "GND")
-two("r", "R11", "10k", UX + 4, UY + 0.5 + 2 * P, 180, "+3V3", "5V_EN")    # fail-on: STM32 pins reset Hi-Z, so the rail stays on
+# Pulled down: the Pi's 5 V stays off until the firmware drives PB12 high, so it only starts from J1 power once the MCU
+# runs. (verify) TPS565208 EN has an internal pull-up current; 10k must still hold it below the EN low threshold.
+two("r", "R11", "10k", UX + 4, UY + 0.5 + 2 * P, 180, "GND", "5V_EN")
 
 # ---------------------------------------------------------------- 3V3 LDO (always on, from SYS)
 place("Package_TO_SOT_SMD", "U7", "MCP1703A-3302", 44, 37, 0, {"1": "GND", "2": "+3V3", "3": "SYS"}, "SOT-23")
@@ -194,23 +204,25 @@ place("Connector_PinHeader_2.54mm", "J3", "Pi PWR_BTN", 95, 36, 0, {"1": "PI_PWR
 for i, (n, colour) in enumerate([("LED1", "green"), ("LED2", "amber"), ("LED3", "red")]):
     two("led", f"D{i + 1}", colour, 76.6 + 2.6 * i, 55.6, 90, "GND", f"LED{i + 1}A")   # bottom edge: visible through a case slot
     two("r", f"R{22 + i}", "1k", 76.6 + 2.6 * i, 51.6, 90, f"LED{i + 1}A", n)
-place("sw", "SW1", "button", 88.6, 53.6, 0, {"1": "BTN", "2": "GND"})   # beside the LEDs, clear of H4
+place("sw", "SW1", "TS-1187A-B-A-B", 88.6, 53.6, 0, {"1": "BTN", "2": "GND"})   # beside the LEDs, clear of H4. Held at boot: DFU
 
-# ---------------------------------------------------------------- expansion: J6 header + rail and SWD test pads
-# ponytail: SWD on bare pads (TP6-TP9, pogo pins or soldered wires). A Tag-Connect's holes land under BT1 and
-# SWD on J6 starves the router; a 10-pin Cortex header needs its own spot below the holders.
+# ---------------------------------------------------------------- expansion: J6 header, SWD header J5, rail test pads
+# J5 SWD: DNP 1x5 with the holes staggered +-0.127 mm so a bare header friction-fits for flashing, no solder.
+j5 = place("Connector_PinHeader_2.54mm", "J5", "SWD", 87.0, 48.5, 90,
+           {"1": "+3V3", "2": "GND", "3": "SWDIO", "4": "SWCLK", "5": "NRST"}, "PinHeader_1x05_P2.54mm_Vertical")
+for p in j5.Pads():
+    p.SetPosition(p.GetPosition() + V(0, 0.127 if int(p.GetNumber()) % 2 else -0.127))
 # Below the holders, where THT pins don't hit them. USART2 (PA2/PA3), the I2C bus, four spare GPIO/ADC pins.
 place("Connector_PinHeader_2.54mm", "J6", "EXP", 50, 53.5, 90,
       {"1": "+3V3", "2": "GND", "3": "UART_TX", "4": "UART_RX", "5": "SCL", "6": "SDA", "7": "PA0", "8": "PA1",
        "9": "PA4", "10": "PA5"}, "PinHeader_1x10_P2.54mm_Vertical")
 # J7 HACK: DNP 1x5 for builders who wire things their own way. BTN parallels SW1 (front-panel button),
 # INT is the charger interrupt, CE high stops charging (thermal switch, lid switch), EN low drops the Pi's 5 V
-# only while the firmware leaves PB12 as an input. ponytail: no spare GPIO, PB8 starved the router.
+# whenever it's pulled low (the firmware drives PB12 high, so pull hard or use a switch). ponytail: no spare GPIO, PB8 starved the router.
 place("Connector_PinHeader_2.54mm", "J7", "HACK", 31.5, 53.5, 90,
       {"1": "GND", "2": "BTN", "3": "CHG_INT", "4": "CE", "5": "5V_EN"}, "PinHeader_1x05_P2.54mm_Vertical")
 b.FindFootprintByReference("J7").FindPadByNumber("1").SetLocalZoneConnection(K.ZONE_CONNECTION_FULL)  # tracks starve its spokes
-for i, (n, x, y) in enumerate([("VBUS", 11, 31), ("SYS", 28, 52), ("BAT", 24, 52), ("+5V", 62, 7), ("+3V3", 50, 37),
-                                 ("GND", 62, 16), ("SWDIO", 64.5, 16), ("SWCLK", 67, 16), ("NRST", 69.5, 16)]):
+for i, (n, x, y) in enumerate([("VBUS", 11, 31), ("SYS", 28, 52), ("BAT", 24, 52), ("+5V", 62, 7)]):
     place("TestPoint", f"TP{i + 1}", n, x, y, 0, {"1": n}, "TestPoint_Pad_D1.5mm")
 
 # ---------------------------------------------------------------- cells: fit EITHER J4 (wired 2S pack) OR BT1+BT2
@@ -218,8 +230,8 @@ for i, (n, x, y) in enumerate([("VBUS", 11, 31), ("SYS", 28, 52), ("BAT", 24, 52
 def back(fp): fp.Flip(fp.GetPosition(), K.FLIP_DIRECTION_TOP_BOTTOM); return fp
 def dnp(fp):  # optional, hand-fitted: off the PCBA BOM and pos file
     fp.SetDNP(True); fp.SetExcludedFromBOM(True); fp.SetExcludedFromPosFiles(True); return fp
-for r in ("J3", "J6", "J7"): dnp(b.FindFootprintByReference(r))   # headers: solder on if you use them
-dnp(back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT", "2": "CELL_MID"})))
+for r in ("J3", "J5", "J6", "J7"): dnp(b.FindFootprintByReference(r))   # headers: solder on if you use them
+dnp(back(place("bat", "BT1", "18650", BAT_X, BAT_Y1, 0, {"1": "BAT_HOLDER", "2": "CELL_MID"})))
 dnp(back(place("bat", "BT2", "18650", BAT_X, BAT_Y2, 180, {"1": "CELL_MID", "2": "BAT_N"})))
 # 2S protector for bare holder cells: HY2120 opens back-to-back N-FETs in BT2's negative lead (B- -> Q4 -> Q5 -> GND).
 # J4 lands straight on GND/BAT: a wired pack brings its own BMS. ponytail: no balancing, as with protected cells.
@@ -232,7 +244,10 @@ for q in ("Q4", "Q5"):   # stock pads leave 0.14 mm gaps; AON7544's own land pat
         if p.GetNumber() in ("1", "2", "3", "4"): p.SetSize(V(0.63, 0.48))
 place("Package_TO_SOT_SMD", "U8", "HY2120-CB", 16.5, 45, 0,
       {"1": "BMS_DO", "2": "BMS_CO", "3": "BMS_CS", "4": "BMS_VC", "5": "BMS_VDD", "6": "BAT_N"}, "SOT-23-6")
-two("r", "R25", "330", 24, 37, 0, "BAT", "BMS_VDD")
+two("r", "R25", "330", 24, 37, 0, "BAT_HOLDER", "BMS_VDD")
+# JP1 (bridged): cut it to take the holder stack and its protector off BAT, e.g. when J4 carries a wired pack.
+jp1 = place("Jumper", "JP1", "BAT holder", 13.5, 13.5, 90, {"1": "BAT_HOLDER", "2": "BAT"}, "SolderJumper-2_P1.3mm_Bridged2Bar_Pad1.0x1.5mm")
+jp1.SetExcludedFromBOM(True); jp1.SetExcludedFromPosFiles(True)   # copper only, nothing to place
 two("r", "R26", "330", 24, 37 + P, 0, "CELL_MID", "BMS_VC")
 two("r", "R27", "2k", 24, 37 + 2 * P, 0, "BMS_CS", "GND")
 two("c", "C27", "100n", 24, 37 + 3 * P, 0, "BMS_VDD", "BAT_N")
@@ -289,9 +304,9 @@ def boxes(refs, m):
             u.Append(x, y)
     u.Simplify(); return u
 def hits(a, c): x = K.SHAPE_POLY_SET(a); x.BooleanIntersection(c); return x.OutlineCount() > 0
-GROUPS = [("SWD", ["TP6", "TP7", "TP8", "TP9"], ["GND", "DIO", "CLK", "RST"]),
+GROUPS = [("SWD", ["J5"], ["3V3", "GND", "DIO", "CLK", "RST"]),
           ("PD IN", ["J1", "C1"], None),
-          ("2S CHARGER", ["U2", "L1"] + [f"C{i}" for i in range(2, 11)] + [f"R{i}" for i in range(3, 9)], None),
+          ("2S CHARGER", ["U2", "L1"] + [f"C{i}" for i in [*range(2, 11), *range(29, 33)]] + [f"R{i}" for i in (3, 4, 5, 6, 7, 8, 29)], None),
           ("5V1 BUCK", ["U3", "L2"] + [f"C{i}" for i in range(11, 16)] + ["R9", "R10", "R11"], None),
           ("3V3", ["U7", "C25", "C26"], None),
           ("STM32G0B1", ["U4"] + [f"C{i}" for i in range(16, 20)], None),
@@ -302,7 +317,7 @@ GROUPS = [("SWD", ["TP6", "TP7", "TP8", "TP9"], ["GND", "DIO", "CLK", "RST"]),
           ("PI PWR BTN", ["Q1", "R21", "J3"], None),
           ("STATUS", ["D1", "D2", "D3", "R22", "R23", "R24", "SW1"], None),
           ("BOARD NTC", ["TH1", "R28"], None),
-          ("2S PROTECTION (BT1+BT2 ONLY)", ["Q4", "Q5", "U8", "R25", "R26", "R27", "C27", "C28"], None),
+          ("2S PROTECTION (BT1+BT2 ONLY)", ["Q4", "Q5", "U8", "JP1", "R25", "R26", "R27", "C27", "C28"], None),
           ("BATTERY: J4 OR BT1+BT2 (BACK), NEVER BOTH", ["J4"], None)]
 def traced(refs, close):
     u = boxes(refs, mm(0.3) + mm(close)); u.Inflate(-mm(close), SQ, mm(0.01)); return u
@@ -419,6 +434,11 @@ ALL_PADS = [p for f in b.GetFootprints() for p in f.Pads()]
 for p in ALL_PADS: stamp_pad(p)
 edge = (GX < 0.6) | (GX > W - 0.6) | (GY < 0.6) | (GY > H - 0.6)
 for li in (0, 1): owner[li][edge] = -1
+for f in b.GetFootprints():   # netless copper in a footprint (JP1's bridge bar) keeps vias and tracks off
+    for g in f.GraphicalItems():
+        if g.GetLayer() == K.F_Cu:
+            x1, y1, x2, y2 = pbox(g); m = np.zeros((NX, NY), bool); m[box(x1 - INFL, y1 - INFL, x2 + INFL, y2 + INFL)] = True
+            stamp(0, m, -1)
 for p in ALL_PADS:   # a pad's own copper is its net's, even where a 0.4 mm-pitch neighbour's halo overlaps it
     if p.GetNetCode():
         for li, i, j in pad_cells(p): owner[li, i, j] = p.GetNetCode()
@@ -442,9 +462,17 @@ for x in (29.6, 30.4):
 # The vias end up boxed in on B.Cu, so tie them to GND pins 10/11 and on down to R3's GND pad, which the pour reaches.
 fixed([(29.6, 20.3), (29.4, 20.5), (29.4, 21.9)], "GND", 0, 0.2); fixed([(29.0, 21.9), (29.4, 21.9)], "GND", 0, 0.2)
 fixed([(29.2, 21.9), (29.2, 24.5), (28.7, 25.0)], "GND", 0, 0.2)
-# BAT pins 18 and 22 join inside the pad ring, so only one of them has to escape the crowded right side.
-fixed([(31.6, 20.8), (31.2, 20.8), (31.2, 19.2), (31.6, 19.2)], "BAT", 0, 0.2)
-# U2 right side fan-out: BTST2 (pin 19) drops to a via in the free lane of BAT pin 18 (joined above), ILIM and TS
+# BATP (pin 18) is boxed in by BTST2 and ILIM: drop it inside the pad ring to a via, down to R29 on B.Cu.
+# C31's GND pad is boxed in by C9 and the PMID run: straight up to a via.
+fixed([(27.4, 16.12), (27.4, 15.3)], "GND", 0, 0.3); via(27.4, 15.3, "GND")
+for li in (0, 1): stamp_seg(li, (27.4, 15.3), (27.4, 15.3), 0.3, net("GND").GetNetCode())
+# R29 sits right of the SCL/SDA escapes from pins 14/15.
+fixed([(31.6, 20.8), (31.1, 20.8)], "BATP", 0, 0.2); fixed([(31.1, 20.8), (31.1, 23.1), (32.6, 24.6)], "BATP", 1, 0.2)
+fixed([(32.6, 24.6), (33.1, 25.1)], "BATP", 0, 0.2)
+for x, y in ((31.1, 20.8), (32.6, 24.6)):
+    via(x, y, "BATP")
+    for li in (0, 1): stamp_seg(li, (x, y), (x, y), 0.3, net("BATP").GetNetCode())
+# U2 right side fan-out: BTST2 (pin 19) drops to a via just off the pin, ILIM and TS
 # angle off below it, CHG_INT/PROG/BAT keep straight lanes out to the right.
 fixed([(31.85, 21.2), (32.2, 21.2), (32.6, 21.6), (33.4, 22.4), (37.6, 26.6), (38.925, 27.41)], "ILIM");  # all the way to R6: routed, it lost every race
 fixed([(31.85, 21.6), (32.0, 21.6), (32.6, 22.2), (37.6, 27.2), (37.6, 28.6), (40.2, 28.6), (40.575, 29.0)], "TS")  # to R7, beside ILIM
@@ -472,7 +500,7 @@ for pts, n in (([(31.8625, 20.4), (32.4, 20.4), (32.9, 20.9)], "BTST2"),
     for li in (0, 1): stamp_seg(li, pts[-1], pts[-1], 0.3, net(n).GetNetCode())
 # BTST2 on to C10: the path v2's router found. Left to the router it loses the race once the U4 GND run is in.
 fixed([(32.9, 20.9), (36.0, 24.0), (39.6, 24.0), (39.6, 20.9), (36.4, 17.7), (35.975, 17.4)], "BTST2")
-PRE = {("U2", "10"), ("U2", "11"), ("U2", "27"), ("U2", "18"), ("U2", "17")}  # GND stubs above stay routable: their vias can land in fenced-off B.Cu cells
+PRE = {("U2", "10"), ("U2", "11"), ("U2", "27"), ("U2", "18"), ("U2", "17"), ("R29", "1"), ("C31", "2")}  # GND stubs above stay routable: their vias can land in fenced-off B.Cu cells
 
 DIRS = [(1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)]
 
@@ -576,7 +604,7 @@ def span(ps):
     xs, ys = [xy(p.GetPosition())[0] for p in ps], [xy(p.GetPosition())[1] for p in ps]
     return max(xs) - min(xs) + max(ys) - min(ys)
 def width(name, ps):   # ponytail: power runs at the narrowest pad it lands on; zones below carry the rest
-    if name not in POWER: return SIG_W
+    if name not in POWER | {"BAT_HOLDER"}: return SIG_W
     return max(SIG_W, min(PWR_W, *(min(K.ToMM(p.GetSize().x), K.ToMM(p.GetSize().y)) for p in ps)))
 order = sorted((n for n in by_net if n != "GND" and len({id(p) for p in by_net[n]}) > 1),
                key=lambda n: (n in POWER, span(by_net[n])))
@@ -699,12 +727,13 @@ import csv, itertools
 MPN = {"BQ25798": "BQ25798RQMR", "TPS565208": "TPS565208DDCR", "STM32G0B1CBT6": "STM32G0B1CBT6",
        "AO3401A": "AO3401A", "USBLC6-2SC6": "USBLC6-2SC6", "MCP1703A-3302": "MCP1703AT-3302E/CB",
        "2N7002": "2N7002", "18650": "Keystone 1042", "USB-C in": "TYPE-C-31-M-12",
-       "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "button": "TL3342F160QG", "10k NTC": "NCP18XH103F03RB",
+       "USB-C to Pi": "TYPE-C-31-M-12", "L:1u": "SRP7028A-1R0M", "L:2u2": "SRP7028A-2R2M", "TS-1187A-B-A-B": "TS-1187A-B-A-B", "10k NTC": "NCP18XH103F03RB",
        "HY2120-CB": "HY2120-CB", "AON7544": "AON7544"}
-parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if f.GetReference()[0] != "H" and not f.IsDNP() and f.GetReference()[:2] != "TP"),
+LCSC = {"TS-1187A-B-A-B": "C318884"}   # (verify) JLC stock
+parts = sorted(((f.GetValue(), f.GetFPIDAsString(), f.GetReference()) for f in b.GetFootprints() if not f.IsExcludedFromBOM() and f.GetReference()[0] != "H" and f.GetReference()[:2] != "TP"),
                key=lambda t: (t[0], t[1]))
 with open(os.path.join(HERE, f"pi-ups-v3-bom.csv"), "w", newline="") as fh:
-    wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "Refs"])
+    wr = csv.writer(fh); wr.writerow(["Qty", "Value", "Footprint", "MPN", "LCSC", "Refs"])
     for (val, fpid), grp in itertools.groupby(parts, key=lambda t: (t[0], t[1])):
         refs = [g[2] for g in grp]
-        wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), " ".join(refs)])
+        wr.writerow([len(refs), val, fpid, MPN.get(f"{refs[0][0]}:{val}", MPN.get(val, "")), LCSC.get(val, ""), " ".join(refs)])

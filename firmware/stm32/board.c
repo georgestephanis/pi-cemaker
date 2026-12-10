@@ -104,7 +104,7 @@ void board_init(void) {
     (void)RCC->APBENR2;  // read back: covers the clock-enable delay
     SYSCFG->CFGR1 |= SYSCFG_CFGR1_UCPD2_STROBE;
 
-    // 5V_EN: R pull-up holds the rail on through reset. Latch high before the driver turns on.
+    // 5V_EN: hw-v2's R11 pulls it up; hw-v3's pulls it down, so the Pi stays off until this line runs.
     board_gpio_put(PIN_5V_EN, 1);
     pin_mode(PIN_5V_EN, 1);
     board_gpio_put(PIN_PWR_BTN, 0);  // Q1 off, PWR_BTN released
@@ -130,6 +130,10 @@ void board_init(void) {
     CRS->CR |= CRS_CR_AUTOTRIMEN | CRS_CR_CEN;  // CRS resets to SOF sync
     pd_init();
     NVIC_EnableIRQ(USB_UCPD1_2_IRQn);
+
+    // SW1 held at power-up: straight to the ROM bootloader, so a bricked app can still be reflashed.
+    for (volatile uint32_t i = 0; i < 6400; i++) {}  // ~0.2 ms for the pull-up to settle
+    if (!board_gpio_get(PIN_USER_BTN)) board_enter_dfu();
 }
 
 // IWDG from the 32 kHz LSI: /32 = 1 kHz, reload 1000 = 1 s. Once started it can't be stopped.
@@ -150,11 +154,13 @@ void board_watchdog_kick(void) { IWDG->KR = 0xAAAA; }
 void board_enter_dfu(void) {
     // The IWDG keeps running in the bootloader. Stretch it to its ~32 s maximum (/256, 4095) for the flash.
     // ponytail: DFU idle past that resets back into the app, which is harmless.
-    IWDG->KR = 0x5555;
-    IWDG->PR = 6;
-    IWDG->RLR = 4095;
-    while (IWDG->SR) {}
-    IWDG->KR = 0xAAAA;
+    if (RCC->CSR & RCC_CSR_LSIRDY) {  // only once started: SR never clears with the LSI off
+        IWDG->KR = 0x5555;
+        IWDG->PR = 6;
+        IWDG->RLR = 4095;
+        while (IWDG->SR) {}
+        IWDG->KR = 0xAAAA;
+    }
     USB_DRD_FS->BCDR &= ~USB_BCDR_DPPU;  // drop off the bus so the host re-enumerates
     for (volatile uint32_t i = 0; i < 640000; i++) {}  // ~20 ms
     __disable_irq();

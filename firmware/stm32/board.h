@@ -14,4 +14,10 @@ void board_enter_dfu(void);
 void board_watchdog_start(void);
 void board_watchdog_kick(void);
 
+// pd.c: USB PD sink on J1. pd_mv/pd_ma are the live contract, 0 when there is none.
+extern volatile uint16_t pd_mv, pd_ma;
+void pd_init(void);
+void pd_poll(void);
+void pd_irq(void);
+
 #include "bq25798.h"  // board_i2c_read/write live in board.c

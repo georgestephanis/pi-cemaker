@@ -17,7 +17,9 @@ pack with its own BMS on J4 (JST VH). Fit one, never both.
 | `pi-ups.kicad_pcb`, `pi-ups.kicad_pro`, `pi-ups.kicad_sch`, `pi-ups-bom.csv`, `pi-ups-pos.csv`, `pi-ups-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-F_Cu.svg`, `pi-ups-B_Cu.svg` | Generated. Don't hand-edit. |
 | `pi-ups-kit.*`, `pi-ups-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
 
-## Kit board
+## Kit board (EOL)
+
+**End of life:** a failed experiment, never built and not maintained. hw-v3 has no kit variant.
 
 `pi-ups-kit` is for people who want to solder most of the board themselves. It has the same circuit and outline,
 but most passives and the LEDs are 0805. The fab places only the fine-pitch ICs, the USB-C jacks, the crystal and the 0603s beside them.

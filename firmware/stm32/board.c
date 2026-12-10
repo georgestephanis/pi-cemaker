@@ -7,7 +7,7 @@
 static volatile uint32_t s_ms;
 
 void SysTick_Handler(void) { s_ms++; }
-void USB_UCPD1_2_IRQHandler(void) { tusb_int_handler(0, true); }
+void USB_UCPD1_2_IRQHandler(void) { pd_irq(); tusb_int_handler(0, true); }
 uint32_t board_millis(void) { return s_ms; }
 uint32_t tusb_time_millis_api(void) { return s_ms; }
 
@@ -99,7 +99,7 @@ bool board_i2c_read(uint8_t addr, uint8_t reg, uint8_t *buf, unsigned n) {
 void board_init(void) {
     clock_init();
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN;
-    // PD1/PD3 (UCPD2 DBCC) float, so drop UCPD2's dead-battery Rd off J2's CC pins. UCPD1 keeps its Rd for J1.
+    // PD1/PD3 (UCPD2 DBCC) float, so drop UCPD2's dead-battery Rd off J2's CC pins. UCPD1 keeps its Rd until pd_init().
     RCC->APBENR2 |= RCC_APBENR2_SYSCFGEN;
     (void)RCC->APBENR2;  // read back: covers the clock-enable delay
     SYSCFG->CFGR1 |= SYSCFG_CFGR1_UCPD2_STROBE;
@@ -115,7 +115,7 @@ void board_init(void) {
     pin_mode(PIN_LED_FAULT, 1);
     GPIOB->PUPDR |= 1u << 2 * (PIN_USER_BTN % 16);  // pull-up
     pin_mode(PIN_USER_BTN, 0);
-    // ponytail: VCONN gates (PA15/PB3) stay analog, so their pull-ups hold them off. UCPD is not driven yet.
+    // ponytail: VCONN gates (PA15/PB3) stay analog, so their pull-ups hold them off. UCPD2 (source) is not driven yet.
 
     i2c_init();
 
@@ -124,6 +124,7 @@ void board_init(void) {
     (void)RCC->APBENR1;
     PWR->CR2 |= PWR_CR2_USV;
     CRS->CR |= CRS_CR_AUTOTRIMEN | CRS_CR_CEN;  // CRS resets to SOF sync
+    pd_init();
     NVIC_EnableIRQ(USB_UCPD1_2_IRQn);
 }
 

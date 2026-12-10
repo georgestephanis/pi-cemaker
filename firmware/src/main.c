@@ -102,6 +102,7 @@ int main(void) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
         watchdog_update();
 #elif defined(BOARD_STM32) && BOARD_STM32
+        pd_poll();
         board_watchdog_kick();
 #endif
     }

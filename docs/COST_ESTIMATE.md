@@ -68,7 +68,9 @@ The 0.4 mm-pitch VQFN BQ25798 may need the standard line. To save the THT fee, l
 - After that, the BQ25798 is the most expensive part.
 - If you fit the holders, the two Keystone 1042s cost more than all the ICs. A J4 pack is the cheaper choice.
 
-## `-kit` boards (partial PCBA, finish by hand)
+## `-kit` boards (partial PCBA, finish by hand): EOL
+
+**End of life:** a failed experiment, never built and not maintained. hw-v3 has no kit variant.
 
 `hw/export.sh` and `hw-v2/export.sh` also build `pi-ups-kit` and `pi-ups-v2-kit`. They have the same circuit and board size.
 The fab places the fine-pitch ICs (BQ25798, MCU, and the HUSB238 on `hw/`), both USB-C jacks, the crystal on `hw/` and the 0603 passives that sit beside them.

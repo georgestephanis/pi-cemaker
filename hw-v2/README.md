@@ -3,7 +3,7 @@
 A 2S 18650 UPS for a Raspberry Pi. One USB-C cable from J2 to the Pi carries 5.14 V and USB data.
 Over that link the STM32G0B1 reports battery voltage, percent, charging, input present and runtime as a
 USB HID Power Device, and is meant to offer a 5 V / 5 A PD contract over J2. v1 lives in [`../hw/`](../hw/).
-The STM32 firmware (`firmware/stm32/`) builds; its USB PD (UCPD) policy is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
+The STM32 firmware (`firmware/stm32/`) builds. It has a USB PD sink on J1 (`pd.c`, untested on hardware); the PD source on J2 is not written yet. See [DESIGN.md](DESIGN.md) for the circuit, limits and open (verify) items.
 
 Power it from **either** two protected 18650s in the holders on the back (BT1, BT2, hand-fitted: they're DNP for assembly) **or** a wired 2S
 pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never both.
@@ -18,7 +18,9 @@ pack with its own BMS on J4 (JST VH, also hand-fitted and DNP). Fit one, never b
 | `pi-ups-v2.kicad_pcb`, `pi-ups-v2.kicad_pro`, `pi-ups-v2.kicad_sch`, `pi-ups-v2-bom.csv`, `pi-ups-v2-pos.csv`, `pi-ups-v2{,-kit}-jlc-bom.csv` and `-jlc-cpl.csv` (JLCPCB assembly upload: LCSC numbers, pos-file parts only, less J4, which you hand-solder), `pi-ups-v2-gerbers.zip`, `render-top.png`, `render-bottom.png`, `pi-ups-v2-F_Cu.svg`, `pi-ups-v2-B_Cu.svg` | Generated. Don't hand-edit. |
 | `pi-ups-v2-kit.*`, `pi-ups-v2-kit-*`, `render-kit-*.png` | The same outputs for the kit board. Don't hand-edit. |
 
-## Kit board
+## Kit board (EOL)
+
+**End of life:** a failed experiment, never built and not maintained. hw-v3 has no kit variant.
 
 `pi-ups-v2-kit` is for people who want to solder most of the board themselves. It has the same circuit and outline,
 but most passives and the LEDs are 0805. The fab places only the fine-pitch ICs, the USB-C jacks and the 0603s near them.

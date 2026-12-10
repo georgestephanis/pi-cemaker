@@ -8,9 +8,9 @@ Claims marked **(verify)** have not been checked against a datasheet yet (AGENTS
 Check them before ordering boards.
 
 **Firmware:** `firmware/stm32/` builds the shared sources for this board (TinyUSB HID + CDC, the
-BQ25798 over I2C1, `gauge.h` for SoC). Not done yet: a UCPD sink and source policy. Until then J1
-stays at 5 V Type-C current through UCPD1's dead-battery Rd, and J2 has no Rp, so the Pi limits
-itself to 600 mA on USB.
+BQ25798 over I2C1, `gauge.h` for SoC, and `pd.c`, a UCPD1 sink on J1). The sink takes the highest fixed PDO up to 12 V
+and sets the BQ25798's IINDPM to the contract's current **(untested on hardware)**. Not done yet: the
+UCPD2 source policy. Until then J2 has no Rp, so the Pi limits itself to 600 mA on USB.
 
 ```
 J1 USB-C in ── CC1/CC2 ── STM32 UCPD1 (sink: asks for 12 V)
@@ -35,8 +35,8 @@ J2 USB-C to Pi ── CC1_OUT/CC2_OUT ── STM32 UCPD2 (source: 5 V / 5 A PDO)
 With a flat pack, the MCU is unpowered, so UCPD1 can't present Rd and a Type-C source won't turn on
 VBUS. To avoid that, UCPD1_DBCC1/DBCC2 (PA9/PA10) are tied to CC1/CC2. That gives the dead-battery
 Rd in hardware **(verify the pairing and behaviour in RM0444)**. The source then gives 5 V, and the
-BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up and the LDO starts the MCU. Planned: firmware then
-clears the dead-battery strobe and negotiates 12 V (no UCPD sink policy yet).
+BQ25798 (buck-boost) charges 2S from 5 V. SYS comes up and the LDO starts the MCU. Firmware then enables
+UCPD1's own Rd, clears the dead-battery strobe and negotiates 12 V (`firmware/stm32/pd.c`).
 
 ## The 5 A path to a Pi 5
 
@@ -144,3 +144,16 @@ soldered to the holder pads, whose contact lands at that height.
     pin forces the ROM. Check the details in AN2606/RM0444.
   - Replace the TP5–TP9 SWD pogo pads with a 1x5 0.1" row (3V3, GND, SWDIO, SWCLK, NRST) of staggered
     "locking" holes, so a loose header friction-fits while flashing. Keep it clear of BT1/BT2 on the back.
+- Make J1 alone start the board, so flashing and bench work need no battery. On v2, J1 power-up with no
+  battery leaves U2 in HIZ with the VSYS_SHORT flag (FAULT_FLAG_1 = 0x80): SYS stays under 2.2 V during the
+  ramp. One suspect: R11 pulls `5V_EN` up, so U3 starts loading SYS as soon as 3V3 appears. Try a pull-down
+  on `5V_EN` (the firmware turns the Pi rail on) and check SYS's start-up load against the datasheet **(verify)**.
+- Put a normally-closed solder jumper (a cuttable trace) between BT2+ and `BAT`, so a build that uses J4
+  can make the holder pads dead. Not a 0 Ω part: it carries the full battery current.
+- Give SW1 a part JLC stocks and put its LCSC number in the BOM. The v2 boards came back without it.
+- BQ25798 datasheet fixes found during bring-up: 1 nF from SDRV to GND, 100 Ω in series with BATP, and
+  0.1 µF caps at VBUS, PMID and SYS.
+- Turn C3, C5, C8, R9 and R11 around so their signal pads face the pin they serve (shorter traces). R3 and C18 face
+  the way they do on purpose: their GND pads take fixed ties.
+- Keep the outline, mounting holes, USB-C heights along the edge, LEDs, SW1 and J4 where v2 has them, so cases and
+  cradles carry over. Only the USB-C depth changes (the 1 mm above).

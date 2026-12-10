@@ -1,6 +1,9 @@
 // bq25798.c: BQ25798 at 0x6B. Register map from the TI datasheet (SLUSE22). (verify on hardware)
 #include "bq25798.h"
 #include "gauge.h"
+#if defined(BOARD_STM32) && BOARD_STM32
+#include "board.h"  // pd_ma
+#endif
 
 #define BQ 0x6B
 
@@ -20,6 +23,7 @@ bool board_i2c_write(uint8_t addr, uint8_t reg, uint8_t val) {
 }
 #endif
 
+static uint16_t s_iindpm;  // mA last written
 static gauge_t s_gauge;
 static bool s_gauge_ok;
 
@@ -45,7 +49,8 @@ void bq25798_init(void) {
     board_i2c_write(BQ, 0x01, 0x03); board_i2c_write(BQ, 0x02, 0x48);           // VREG  8400 mV
     board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x96);           // ICHG  1500 mA (0.5C)
     board_i2c_write(BQ, 0x06, 0x01); board_i2c_write(BQ, 0x07, 0x2C);           // IINDPM 3000 mA
-    // ponytail: EN_EXTILIM stays on, so the ILIM_HIZ resistor still caps IINDPM. PD-negotiated limits are not applied.
+    s_iindpm = 3000;
+    // ponytail: EN_EXTILIM stays on, so the ILIM_HIZ resistor still caps IINDPM above what PD asks for.
 }
 
 void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
@@ -53,6 +58,18 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     if (!board_i2c_read(BQ, 0x2E, &ctl, 1)) return;
     if (!(ctl & 0x80)) { bq25798_init(); return; }  // charger missed init at boot, or reset itself
     if (!board_i2c_read(BQ, 0x1B, st, sizeof st) || !board_i2c_read(BQ, 0x31, adc, sizeof adc)) return;
+    // hw-v3's cell NTC (TH2) is hand-fitted. Missing, TS sits at the bias divider (~85 % of REGN), which the
+    // charger reads as below 0 °C and stops charging. A fitted 103AT reads under 81 % even at -20 °C, so above
+    // 83 % (850 x 0.0977 %) means no NTC: set TS_IGNORE (REG18 bit 0). The watchdog is off, so it sticks.
+    // ponytail: an NTC that breaks open later also looks unfitted and loses the cell-temperature cutoff.
+#if defined(BOARD_STM32) && BOARD_STM32
+    // IINDPM follows J1's PD contract (pd.c). Without one, 3 A as set in init.
+    uint16_t ma = pd_ma ? (pd_ma > 3300 ? 3300 : pd_ma) : 3000;
+    if (ma != s_iindpm && board_i2c_write(BQ, 0x06, ma / 10 >> 8) && board_i2c_write(BQ, 0x07, ma / 10 & 0xFF)) s_iindpm = ma;
+#endif
+    uint8_t ntc;
+    bool no_ntc = be16(adc + 14) > 850;
+    if (board_i2c_read(BQ, 0x18, &ntc, 1) && (ntc & 1) != no_ntc) board_i2c_write(BQ, 0x18, (ntc & ~1) | no_ntc);
     // A full 15-bit ADC pass takes ~250 ms and VBAT reads 0 until then. Seeding the gauge from that would latch 0 %.
     // ponytail: a 2S pack under 5 V (missing or dead) also lands here, so telemetry keeps its boot defaults.
     if (be16(adc + 10) < 5000) return;

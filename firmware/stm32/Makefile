@@ -13,7 +13,7 @@ CFLAGS := -mcpu=cortex-m0plus -mthumb -Os -g -Wall -ffunction-sections -fdata-se
 LDFLAGS := -mcpu=cortex-m0plus -mthumb -Tstm32g0b1.ld -Wl,--gc-sections --specs=nano.specs --specs=nosys.specs \
 	-Wl,-Map=$(BUILD)/fw.map
 
-SRC := board.c ../src/bq25798.c \
+SRC := board.c pd.c ../src/bq25798.c \
 	../src/main.c ../src/usb_descriptors.c ../src/telemetry.c ../src/power_mgr.c ../src/cli.c \
 	$(CMSIS_G0)/Source/Templates/gcc/startup_stm32g0b1xx.s \
 	$(TINYUSB)/src/tusb.c $(TINYUSB)/src/common/tusb_fifo.c \

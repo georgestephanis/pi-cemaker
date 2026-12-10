@@ -101,5 +101,5 @@ To start developing in this repository:
 ---
 
 ## 📄 License
-- **Hardware:** CERN-OHL-S v2 (Permissive Open Hardware)
+- **Hardware:** [CERN-OHL-S v2](LICENSE) (strongly reciprocal: changed versions you distribute must be shared under the same licence)
 - **Firmware:** MIT or GPL-3.0

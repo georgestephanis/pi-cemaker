@@ -11,9 +11,10 @@ Claims marked **(verify)** have not been checked against a datasheet yet (AGENTS
 Check them before ordering boards.
 
 **Firmware:** `firmware/stm32/` builds the shared sources for this board (TinyUSB HID + CDC, the
-BQ25798 over I2C1, `gauge.h` for SoC, and `pd.c`, a UCPD1 sink on J1). The sink takes the highest fixed PDO up to 12 V
-and sets the BQ25798's IINDPM to the contract's current **(untested on hardware)**. Not done yet: the
-UCPD2 source policy. Until then J2 has no Rp, so the Pi limits itself to 600 mA on USB.
+BQ25798 over I2C1, `gauge.h` for SoC, and `pd.c`, USB PD on both ports, **untested on hardware**). The UCPD1 sink on J1 takes the highest fixed PDO
+up to 12 V and sets the BQ25798's IINDPM to the contract's current. The UCPD2 source on J2 presents Rp 3 A,
+reads the cable's e-marker over SOP' with VCONN on, and offers one 5 V PDO: 5 A with a 5 A e-marked cable,
+3 A otherwise. J2 VBUS stays on throughout.
 
 ```
 J1 USB-C in ── CC1/CC2 ── STM32 UCPD1 (sink: asks for 12 V)

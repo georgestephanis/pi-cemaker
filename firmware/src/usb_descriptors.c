@@ -26,8 +26,10 @@ void hid_build_ups_report(hid_ups_status_report_t *r) {
 
 const uint8_t hid_report_descriptor[] = {
     0x05, 0x84,       // Usage Page (Power Device)
-    0x09, 0x01,       // Usage (Power Device)
+    0x09, 0x04,       // Usage (UPS)
     0xA1, 0x01,       // Collection (Application)
+    0x09, 0x24,       //   Usage (PowerSummary): NUT looks for UPS.PowerSummary.*
+    0xA1, 0x00,       //   Collection (Physical)
     
     // --- Input Report 1: Real-Time UPS Status (7 bytes total with ID) ---
     0x85, REPORT_ID_UPS_STATUS, //   Report ID (1)
@@ -71,12 +73,15 @@ const uint8_t hid_report_descriptor[] = {
     0x81, 0x02,       //   Input (Data, Variable, Absolute)
     
     // Voltage (Millivolts) (2 bytes)
-    0x09, 0xBB,       //   Usage (Voltage)
+    0x05, 0x84,       //   Usage Page (Power Device)
+    0x09, 0x30,       //   Usage (Voltage)
+    0x55, 0x0D,       //   Unit Exponent (-3): value is in mV
     0x15, 0x00,       //   Logical Minimum (0)
     0x27, 0xFF, 0xFF, 0x00, 0x00, // Logical Maximum (65535)
     0x75, 0x10,       //   Report Size (16)
     0x95, 0x01,       //   Report Count (1)
     0x81, 0x02,       //   Input (Data, Variable, Absolute)
+    0x55, 0x00,       //   Unit Exponent (0)
 
     // --- Feature Report 2: Static Device Configuration ---
     0x85, REPORT_ID_UPS_CONFIG, //   Report ID (2)
@@ -99,6 +104,7 @@ const uint8_t hid_report_descriptor[] = {
     0x95, 0x01,       //   Report Count (1)
     0xB1, 0x02,       //   Feature (Data, Variable, Absolute)
 
+    0xC0,             //   End Collection (PowerSummary)
     0xC0              // End Collection
 };
 

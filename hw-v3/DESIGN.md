@@ -110,6 +110,8 @@ and BTN on J7 takes a case-mounted button. The parts stay fitted by default: the
 only sign of life during bring-up. Delete their lines from the BOM and pos file to order a board without them.
 
 Hold SW1 while powering up to land in the STM32's USB DFU ROM on J2, whatever the app is doing.
+A press of SW1 is a press of the Pi's power button: the firmware sends one 500 ms `PWR_BTN` pulse through Q1
+and J3 (wire J3 to the Pi 5's power-button pad). Off, that boots the Pi; running, it asks the Pi to shut down.
 
 J3, J5, J6 and J7 are do-not-place: they're off the PCBA BOM and pos file. Solder on a header, or solder wires straight
 to the holes.

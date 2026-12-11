@@ -29,6 +29,7 @@ extern "C" {
 // Power manager timing constants
 #define SHUTDOWN_GRACE_PERIOD_MS 45000 // time allowed for Linux to halt after ShutdownImminent
 #define PWR_BTN_PULSE_MS         500   // 500 ms button press pulse for Pi 5 power button
+#define USER_BTN_DEBOUNCE_MS     50    // SW1 must be held this long to count as a press
 
 // Power state machine states
 typedef enum {
@@ -53,6 +54,8 @@ void power_mgr_force_5v_enable(bool enable); // false = hold rail off until re-e
 bool power_mgr_manual_cut_active(void);
 void power_mgr_pulse_pi_power_button(void);
 void power_mgr_request_clean_shutdown(void);
+bool power_mgr_pi_button_pressed(void);      // a PWR_BTN pulse is in progress
+void power_mgr_sim_user_button(bool down);   // host tests: SW1 level
 
 #ifdef __cplusplus
 }

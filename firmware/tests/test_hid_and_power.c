@@ -176,6 +176,26 @@ void test_mains_returns_during_countdown(void) {
     TEST_ASSERT(power_mgr_get_state() == PWR_STATE_SHUTDOWN_PENDING, "Requested shutdown is not cancelled by mains");
 }
 
+void test_user_button(void) {
+    printf("\n=== Test 7: SW1 presses the Pi's power button once per press ===\n");
+    power_mgr_init();
+    power_mgr_tick(PWR_BTN_PULSE_MS);  // let any earlier pulse finish
+    power_mgr_sim_user_button(true);
+    power_mgr_tick(10);
+    TEST_ASSERT(!power_mgr_pi_button_pressed(), "A 10 ms blip is debounced");
+    power_mgr_tick(40);
+    TEST_ASSERT(power_mgr_pi_button_pressed(), "Held 50 ms: PWR_BTN pulse starts");
+    power_mgr_tick(PWR_BTN_PULSE_MS);
+    power_mgr_tick(1000);
+    TEST_ASSERT(!power_mgr_pi_button_pressed(), "Holding SW1 doesn't repeat the pulse");
+    power_mgr_sim_user_button(false);
+    power_mgr_tick(10);
+    power_mgr_sim_user_button(true);
+    power_mgr_tick(50);
+    TEST_ASSERT(power_mgr_pi_button_pressed(), "Release and press again: second pulse");
+    power_mgr_sim_user_button(false);
+}
+
 int main(void) {
     printf("====================================================\n");
     printf("  Running Pi-cemaker Firmware & HID Test Suite      \n");
@@ -186,6 +206,7 @@ int main(void) {
     test_power_manager_state_machine();
     test_manual_override();
     test_mains_returns_during_countdown();
+    test_user_button();
 
     printf("\n----------------------------------------------------\n");
     printf("Test Results: %d / %d tests passed (%.1f%%)\n",

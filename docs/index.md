@@ -91,8 +91,10 @@ The LEDs and the button sit on the bottom edge. They're optional parts, so your 
 The amber blink looks the same when charging and when running on battery. To tell them apart, use the serial
 `status` command, or check the battery state the Pi reports.
 
-**Button (SW1):** the firmware reads it but doesn't use it yet. A button wired from J7 BTN to GND does the same thing
-(nothing, for now).
+**Button (SW1):** presses the Pi's power button. Each press sends one 500 ms pulse on `PWR_BTN` (J3, wired to the
+Pi 5's power-button pad): with the Pi off it boots, with the Pi running it asks it to shut down. Holding SW1 doesn't
+repeat the pulse. Hold SW1 while powering up the board to get the USB DFU bootloader instead. A button wired from J7
+BTN to GND does the same as SW1.
 
 ## Connecting the Pi
 

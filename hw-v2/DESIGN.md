@@ -101,6 +101,9 @@ so keep added devices clear of 0x6B.
 ## Status block (bottom edge, optional)
 
 D1–D3 and SW1 sit on the bottom edge, so a case slot or light pipe can show the LEDs and reach the button.
+A press of SW1 is a press of the Pi's power button: the firmware sends one 500 ms `PWR_BTN` pulse through Q1
+and J3 (wire J3 to the Pi 5's power-button pad). Off, that boots the Pi; running, it asks the Pi to shut down.
+Hold SW1 while powering up for the USB DFU bootloader on J2.
 The block is optional. If you leave off D1–D3, R22–R24 and SW1, the board works the same: the LED pins drive
 nothing, and PB10's internal pull-up reads the missing button as never pressed. The Pi still gets state over USB,
 and BTN on J7 takes a case-mounted button. The parts stay fitted by default: they cost a few cents and they're the

@@ -55,7 +55,7 @@ enum {
 #define EPNUM_CDC_IN      0x83
 
 // Descriptor size calculations
-#define CONFIG_TOTAL_LEN  (9 + 9 + 9 + 7 + 9 + 5 + 5 + 4 + 7 + 7)
+#define CONFIG_TOTAL_LEN  (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_CDC_DESC_LEN)
 
 // Fills the UPS status report from telemetry and power state. Used by the interrupt report and GET_REPORT.
 void hid_build_ups_report(hid_ups_status_report_t *r);

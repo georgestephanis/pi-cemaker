@@ -37,6 +37,14 @@ typedef struct __attribute__((packed)) {
     uint8_t  bNumConfigurations;
 } tusb_desc_device_t;
 
+// Same values as TinyUSB's tusb_types.h and usbd.h
+#define TUSB_CLASS_MISC      0xEF
+#define MISC_SUBCLASS_COMMON 2
+#define MISC_PROTOCOL_IAD    1
+#define TUD_CONFIG_DESC_LEN 9
+#define TUD_HID_DESC_LEN    (9 + 9 + 7)
+#define TUD_CDC_DESC_LEN    (8 + 9 + 5 + 5 + 4 + 5 + 7 + 9 + 7 + 7)
+
 #define TUD_CONFIG_DESCRIPTOR(config_num, _itfcount, _stridx, _total_len, _attribute, _power_ma) \
     9, TUSB_DESC_CONFIGURATION, ((_total_len) & 0xFF), (((_total_len) >> 8) & 0xFF), (_itfcount), (config_num), (_stridx), (_attribute), ((_power_ma)/2)
 

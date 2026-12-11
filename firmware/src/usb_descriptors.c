@@ -26,8 +26,10 @@ void hid_build_ups_report(hid_ups_status_report_t *r) {
 
 const uint8_t hid_report_descriptor[] = {
     0x05, 0x84,       // Usage Page (Power Device)
-    0x09, 0x01,       // Usage (Power Device)
+    0x09, 0x04,       // Usage (UPS)
     0xA1, 0x01,       // Collection (Application)
+    0x09, 0x24,       //   Usage (PowerSummary): NUT looks for UPS.PowerSummary.*
+    0xA1, 0x00,       //   Collection (Physical)
     
     // --- Input Report 1: Real-Time UPS Status (7 bytes total with ID) ---
     0x85, REPORT_ID_UPS_STATUS, //   Report ID (1)
@@ -71,12 +73,15 @@ const uint8_t hid_report_descriptor[] = {
     0x81, 0x02,       //   Input (Data, Variable, Absolute)
     
     // Voltage (Millivolts) (2 bytes)
-    0x09, 0xBB,       //   Usage (Voltage)
+    0x05, 0x84,       //   Usage Page (Power Device)
+    0x09, 0x30,       //   Usage (Voltage)
+    0x55, 0x0D,       //   Unit Exponent (-3): value is in mV
     0x15, 0x00,       //   Logical Minimum (0)
     0x27, 0xFF, 0xFF, 0x00, 0x00, // Logical Maximum (65535)
     0x75, 0x10,       //   Report Size (16)
     0x95, 0x01,       //   Report Count (1)
     0x81, 0x02,       //   Input (Data, Variable, Absolute)
+    0x55, 0x00,       //   Unit Exponent (0)
 
     // --- Feature Report 2: Static Device Configuration ---
     0x85, REPORT_ID_UPS_CONFIG, //   Report ID (2)
@@ -84,11 +89,13 @@ const uint8_t hid_report_descriptor[] = {
     // ConfigVoltage (Nominal 7400 mV)
     0x05, 0x84,       //   Usage Page (Power Device)
     0x09, 0x40,       //   Usage (ConfigVoltage)
+    0x55, 0x0D,       //   Unit Exponent (-3): value is in mV
     0x15, 0x00,       //   Logical Minimum (0)
     0x27, 0xFF, 0xFF, 0x00, 0x00, // Logical Maximum (65535)
     0x75, 0x10,       //   Report Size (16)
     0x95, 0x01,       //   Report Count (1)
     0xB1, 0x02,       //   Feature (Data, Variable, Absolute)
+    0x55, 0x00,       //   Unit Exponent (0)
     
     // DesignCapacity (3000 mAh)
     0x05, 0x85,       //   Usage Page (Battery System)
@@ -99,6 +106,7 @@ const uint8_t hid_report_descriptor[] = {
     0x95, 0x01,       //   Report Count (1)
     0xB1, 0x02,       //   Feature (Data, Variable, Absolute)
 
+    0xC0,             //   End Collection (PowerSummary)
     0xC0              // End Collection
 };
 
@@ -118,9 +126,9 @@ tusb_desc_device_t const desc_device = {
     .bLength            = sizeof(tusb_desc_device_t),
     .bDescriptorType    = TUSB_DESC_DEVICE,
     .bcdUSB             = 0x0200, // USB 2.0
-    .bDeviceClass       = 0x00,   // Miscellaneous device / per-interface
-    .bDeviceSubClass    = 0x00,
-    .bDeviceProtocol    = 0x00,
+    .bDeviceClass       = TUSB_CLASS_MISC, // CDC uses an IAD
+    .bDeviceSubClass    = MISC_SUBCLASS_COMMON,
+    .bDeviceProtocol    = MISC_PROTOCOL_IAD,
     .bMaxPacketSize0    = CFG_TUD_ENDPOINT0_SIZE,
 
     .idVendor           = 0xCafe, // Development PID/VID

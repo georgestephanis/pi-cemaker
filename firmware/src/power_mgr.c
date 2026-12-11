@@ -13,6 +13,23 @@ static uint32_t s_pwr_btn_pulse_timer_ms = 0;
 static uint32_t s_led_blink_timer_ms = 0;
 static bool s_manual_cut = false;
 static bool s_led_toggle = false;
+static uint32_t s_user_btn_ms = 0;  // how long SW1 has been held
+static bool s_sim_user_btn = false;
+
+// SW1 is active low. Host builds read a simulated level instead.
+static bool user_btn_down(void) {
+#if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
+    return !gpio_get(PIN_USER_BTN);
+#elif defined(BOARD_STM32) && BOARD_STM32
+    return !board_gpio_get(PIN_USER_BTN);
+#else
+    return s_sim_user_btn;
+#endif
+}
+
+void power_mgr_sim_user_button(bool down) {
+    s_sim_user_btn = down;
+}
 
 static void set_gpio_output(unsigned int pin, bool high) {
 #if defined(PICO_ON_DEVICE) && PICO_ON_DEVICE
@@ -92,6 +109,10 @@ void power_mgr_pulse_pi_power_button(void) {
     set_gpio_output(PIN_PWR_BTN, 1); // Q1 on, PWR_BTN pressed
 }
 
+bool power_mgr_pi_button_pressed(void) {
+    return s_pwr_btn_pulse_timer_ms > 0;
+}
+
 void power_mgr_request_clean_shutdown(void) {
     if (s_pwr_state != PWR_STATE_SHUTDOWN_PENDING && s_pwr_state != PWR_STATE_HALTED) {
         s_pwr_state = PWR_STATE_SHUTDOWN_PENDING;
@@ -131,6 +152,18 @@ void power_mgr_tick(uint32_t delta_ms) {
         } else {
             s_pwr_btn_pulse_timer_ms -= delta_ms;
         }
+    }
+
+    // 1b. SW1 passes through to the Pi's power button: one pulse per press, once it has
+    // been held 50 ms (debounce). Holding it doesn't repeat. ponytail: a short press only;
+    // the Pi itself turns a hold of its own button into a hard off.
+    if (user_btn_down()) {
+        if (s_user_btn_ms < USER_BTN_DEBOUNCE_MS && s_user_btn_ms + delta_ms >= USER_BTN_DEBOUNCE_MS) {
+            power_mgr_pulse_pi_power_button();
+        }
+        s_user_btn_ms = s_user_btn_ms + delta_ms < USER_BTN_DEBOUNCE_MS ? s_user_btn_ms + delta_ms : USER_BTN_DEBOUNCE_MS;
+    } else {
+        s_user_btn_ms = 0;
     }
 
     // 2. LED Animation timer

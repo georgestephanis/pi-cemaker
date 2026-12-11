@@ -26,8 +26,8 @@ In a laptop or cyberdeck the battery is the main supply and mains is the excepti
 - **Clean shutdown on low battery.** Desktop power management treats it like any other battery source.
   `upower`'s critical action (`CriticalPowerAction` in `/etc/UPower/UPower.conf`) or NUT's
   `upsmon` shuts the Pi down before the pack cuts out. The SD card no longer gets corrupted when the battery runs out.
-- **A power button that works when the Pi is off.** A FET drives the Pi's `PWR_BTN` pad through J3. Mapping the board's button SW1
-  to a press **(verify the firmware does this)** means one front-panel button can start the Pi and request shutdown.
+- **A power button that works when the Pi is off.** A FET drives the Pi's `PWR_BTN` pad through J3. The firmware maps the board's
+  button SW1 (or a button on J7 BTN) to a press, so one front-panel button can start the Pi and request shutdown.
 - **A serial console for free.** The same USB link also carries a CDC serial port with a CLI (`status`, raw telemetry,
   firmware update). It helps when the screen is off or the display driver is broken.
 

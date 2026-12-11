@@ -75,8 +75,8 @@ static void print_status(void) {
              t->charging ? "CHARGING" : (t->discharging ? "DISCHARGING" : "IDLE/FULL"));
     cli_puts(buf);
 
-    snprintf(buf, sizeof(buf), "5.1V Pi Output:  %u mV | Pi Current: ~%u mA\r\n",
-             t->v_out_mv, t->current_out_ma);
+    snprintf(buf, sizeof(buf), "Load (est.):     %u mW | Input: %u mV\r\n",
+             t->load_mw, t->v_bus_in_mv);
     cli_puts(buf);
 
     snprintf(buf, sizeof(buf), "Estimated Run:   %u seconds (~%u min)\r\n",

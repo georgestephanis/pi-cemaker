@@ -49,7 +49,7 @@ The HID report descriptor uses two standardized usage pages:
 
 ### Implemented Reports Breakdown
 
-#### Input Report 1: UPS Status (`REPORT_ID_UPS_STATUS = 0x01`, 7 bytes packed)
+#### Input Report 1: UPS Status (`REPORT_ID_UPS_STATUS = 0x01`, 12 bytes packed)
 
 | Byte Offset | Usage Name | Usage ID | Type | Description |
 |---|---|---|---|---|
@@ -64,8 +64,11 @@ The HID report descriptor uses two standardized usage pages:
 | ├─ `Bit 6` | `BatteryPresent` | `0x85, 0xD1` | Bit | Always 1 (presence is not sensed) |
 | └─ `Bit 7` | `NeedReplacement / Fault` | `0x85, 0x4B` | Bit | 1 on charger TS_HOT (board-temperature NTC TH1; the host simulator uses $\ge 55^\circ\text{C}$) or pack $\le 6.0$ V |
 | `Byte 2` | **RemainingCapacity** | `0x85, 0x66` | uint8_t | Battery charge remaining (0 to 100%) |
-| `Bytes 3-4` | **RunTimeToEmpty** | `0x85, 0x68` | uint16_t | Estimated seconds of battery life remaining |
-| `Bytes 5-6` | **Voltage** | `0x85, 0xBB` | uint16_t | Measured battery pack voltage in millivolts |
+| `Bytes 3-4` | **RunTimeToEmpty** | `0x85, 0x68` | uint16_t | Estimated seconds of battery life left. On AC, what the cell would give at the present load |
+| `Bytes 5-6` | **Voltage** | `0x84, 0x30` | uint16_t | Battery pack voltage in mV (unit exponent -3) |
+| `Byte 7` | **PercentLoad** | `0x84, 0x35` | uint8_t | Estimated load as a % of 25 W (5 V × 5 A). Input power minus charge power, so it includes the buck's losses |
+| `Bytes 8-9` | **BatterySystem.Voltage** | `0x84, 0x10` / `0x30` | uint16_t | Battery voltage again: NUT's MGE subdriver reads `battery.voltage` only from this path |
+| `Bytes 10-11` | **PowerConverter.Input[1].Voltage** | `0x84, 0x16` / `0x1A` / `0x30` | uint16_t | USB-C input (VBUS) in mV, NUT's `input.voltage`. The `Input` collection has type `0x81`, which NUT reads as index `[1]` |
 
 #### Feature Report 2: Static Device Configuration (`REPORT_ID_UPS_CONFIG = 0x02`, 5 bytes packed)
 

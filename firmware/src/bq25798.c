@@ -79,12 +79,17 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     t->current_bat_ma = be16(adc + 2);
     t->temp_c         = be16(adc + 16) / 2;  // ponytail: BQ die temperature (0.5 °C/bit), not the cell. TS (REG3F) is a % of REGN.
     t->v_out_mv       = 0;                   // ponytail: neither board has a 5 V sense divider
-    t->current_out_ma = 0;                   // ponytail: no 5 V shunt either; runtime comes from IBAT
+    t->current_out_ma = 0;                   // ponytail: no 5 V shunt either (#73)
+    // Load = what comes in minus what goes into the cell. It includes the buck's and charger's losses,
+    // so it reads a little high. On battery IBUS is 0 and this is -IBAT x VBAT.
+    int32_t load_mw = ((int32_t)be16(adc) * t->v_bus_in_mv - (int32_t)t->current_bat_ma * t->v_bat_mv) / 1000;
+    t->load_mw = load_mw < 0 ? 0 : load_mw > 65535 ? 65535 : (uint16_t)load_mw;
 
     if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH, t->v_bat_mv); s_gauge_ok = true; }
     gauge_update(&s_gauge, t->current_bat_ma, t->v_bat_mv, dt_ms);
     t->soc_pct = gauge_percent(&s_gauge);
-    uint32_t rt = gauge_runtime_s(&s_gauge, t->current_bat_ma);
+    // On AC, the runtime is what the cell would give at this load, as if mains went now.
+    uint32_t rt = gauge_runtime_s(&s_gauge, st[0] & 0x08 ? -(int32_t)(t->load_mw * 1000 / t->v_bat_mv) : t->current_bat_ma);
     t->runtime_secs = rt > 65535 ? 65535 : (uint16_t)rt;
 
     uint8_t chg = st[1] >> 5;

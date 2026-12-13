@@ -25,7 +25,7 @@ void test_descriptor_structure(void) {
     printf("\n=== Test 1: HID Report Descriptor & Struct Alignment ===\n");
 
     // Check size of packed report structs
-    TEST_ASSERT(sizeof(hid_ups_status_report_t) == 7, "hid_ups_status_report_t is exactly 7 bytes packed");
+    TEST_ASSERT(sizeof(hid_ups_status_report_t) == 12, "hid_ups_status_report_t is exactly 12 bytes packed");
     TEST_ASSERT(sizeof(hid_ups_config_report_t) == 5, "hid_ups_config_report_t is exactly 5 bytes packed");
     TEST_ASSERT(hid_report_descriptor_len > 0, "HID report descriptor is populated");
     TEST_ASSERT(hid_report_descriptor[0] == 0x05 && hid_report_descriptor[1] == 0x84,
@@ -104,6 +104,8 @@ void test_power_manager_state_machine(void) {
     TEST_ASSERT(r.report_id == REPORT_ID_UPS_STATUS && (r.present_status & UPS_STATUS_SHUTDOWN_IMMINENT)
                 && (r.present_status & UPS_STATUS_DISCHARGING) && r.remaining_capacity == 4,
                 "HID report flags ShutdownImminent, discharging and 4 %");
+    TEST_ASSERT(r.percent_load == 40 && r.battery_voltage_mv == r.voltage_mv && r.input_voltage_mv == telemetry_get()->v_bus_in_mv,
+                "HID report carries load (10.2 W of 25 W = 40 %) and both voltages");
     TEST_ASSERT(power_mgr_get_countdown_remaining_ms() > 40000,
                 "Grace period starts at ~45 seconds");
 

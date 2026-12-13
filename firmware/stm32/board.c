@@ -30,7 +30,9 @@ static void pin_mode(unsigned pin, unsigned mode) {
 
 static void clock_init(void) {
     // HSI16 -> PLL: /1 x8 = 128 MHz VCO, R /2 = 64 MHz SYSCLK. Two wait states at 64 MHz.
-    FLASH->ACR = (FLASH->ACR & ~FLASH_ACR_LATENCY) | FLASH_ACR_LATENCY_1 | FLASH_ACR_PRFTEN;
+    // Clear EMPTY too: it latches at power-on, so a chip first powered blank and flashed over SWD
+    // would otherwise boot the ROM bootloader on every reset until a full power cycle.
+    FLASH->ACR = (FLASH->ACR & ~(FLASH_ACR_LATENCY | FLASH_ACR_PROGEMPTY)) | FLASH_ACR_LATENCY_1 | FLASH_ACR_PRFTEN;
     while ((FLASH->ACR & FLASH_ACR_LATENCY) != FLASH_ACR_LATENCY_1) {}
     RCC->PLLCFGR = RCC_PLLCFGR_PLLSRC_HSI | 8u << RCC_PLLCFGR_PLLN_Pos
                  | 1u << RCC_PLLCFGR_PLLR_Pos | RCC_PLLCFGR_PLLREN;

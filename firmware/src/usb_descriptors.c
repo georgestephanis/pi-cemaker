@@ -18,6 +18,10 @@ void hid_build_ups_report(hid_ups_status_report_t *r) {
     r->remaining_capacity = t->soc_pct;
     r->run_time_to_empty  = t->runtime_secs;
     r->voltage_mv         = t->v_bat_mv;
+    uint32_t load = (uint32_t)t->load_mw * 100 / FULL_LOAD_MW;
+    r->percent_load       = load > 100 ? 100 : load;
+    r->battery_voltage_mv = t->v_bat_mv;
+    r->input_voltage_mv   = t->v_bus_in_mv;
 }
 
 //--------------------------------------------------------------------+
@@ -83,6 +87,14 @@ const uint8_t hid_report_descriptor[] = {
     0x81, 0x02,       //   Input (Data, Variable, Absolute)
     0x55, 0x00,       //   Unit Exponent (0)
 
+    // PercentLoad (0 - 100 %) (1 byte): an estimate, see bq25798.c
+    0x09, 0x35,       //   Usage (PercentLoad)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x25, 0x64,       //   Logical Maximum (100)
+    0x75, 0x08,       //   Report Size (8)
+    0x95, 0x01,       //   Report Count (1)
+    0x81, 0x02,       //   Input (Data, Variable, Absolute)
+
     // --- Feature Report 2: Static Device Configuration ---
     0x85, REPORT_ID_UPS_CONFIG, //   Report ID (2)
     
@@ -107,6 +119,30 @@ const uint8_t hid_report_descriptor[] = {
     0xB1, 0x02,       //   Feature (Data, Variable, Absolute)
 
     0xC0,             //   End Collection (PowerSummary)
+
+    // The rest of Input Report 1, at the paths NUT's MGE subdriver maps:
+    // UPS.BatterySystem.Voltage -> battery.voltage, UPS.PowerConverter.Input.[1].Voltage -> input.voltage
+    0x85, REPORT_ID_UPS_STATUS, //   Report ID (1)
+    0x05, 0x84,       //   Usage Page (Power Device)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x27, 0xFF, 0xFF, 0x00, 0x00, // Logical Maximum (65535)
+    0x75, 0x10,       //   Report Size (16)
+    0x95, 0x01,       //   Report Count (1)
+    0x55, 0x0D,       //   Unit Exponent (-3): values are in mV
+    0x09, 0x10,       //   Usage (BatterySystem)
+    0xA1, 0x00,       //   Collection (Physical)
+    0x09, 0x30,       //     Usage (Voltage)
+    0x81, 0x02,       //     Input (Data, Variable, Absolute)
+    0xC0,             //   End Collection
+    0x09, 0x16,       //   Usage (PowerConverter)
+    0xA1, 0x00,       //   Collection (Physical)
+    0x09, 0x1A,       //     Usage (Input)
+    0xA1, 0x81,       //     Collection (vendor type 0x81): NUT reads 0x80 | n as index [n]
+    0x09, 0x30,       //       Usage (Voltage)
+    0x81, 0x02,       //       Input (Data, Variable, Absolute)
+    0xC0,             //     End Collection
+    0xC0,             //   End Collection
+    0x55, 0x00,       //   Unit Exponent (0)
     0xC0              // End Collection
 };
 

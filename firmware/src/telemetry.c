@@ -15,6 +15,7 @@ static telemetry_data_t s_telemetry = {
     .temp_c = 25,
     .current_bat_ma = 500, // Charging at 500mA
     .current_out_ma = 2000,// 2A load
+    .load_mw = 10200,     // 5.1 V x 2 A
     .soc_pct = 75,
     .runtime_secs = 7200,
     .ac_present = true,

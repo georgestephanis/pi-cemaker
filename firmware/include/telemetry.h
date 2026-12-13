@@ -14,6 +14,7 @@ extern "C" {
 #define BATTERY_WARN_MV         6800 // ~3.40V per cell (~20% SoC)
 #define BATTERY_CRITICAL_MV     6200 // ~3.10V per cell (~5% SoC, initiates shutdown)
 #define BATTERY_CUTOFF_MV       6000 // 3.00V per cell (hardware cut-off limit)
+#define FULL_LOAD_MW            25000 // 5 V x 5 A: ups.load is a % of this
 #define BATTERY_DESIGN_CAP_MAH  3000 // 2S1P of 3000 mAh cells: series cells share charge, so pack capacity is one cell's (about 22 Wh)
 
 // Telemetry state structure
@@ -24,6 +25,7 @@ typedef struct {
     int16_t  temp_c;            // Cell temperature in degrees C
     int16_t  current_bat_ma;    // Current into/out of battery (+ charging, - discharging)
     uint16_t current_out_ma;    // Current delivered to Pi 5 (mA)
+    uint16_t load_mw;           // Estimated system load in mW (the Pi plus the buck's losses)
     uint8_t  soc_pct;           // State of charge (0 - 100%)
     uint16_t runtime_secs;      // Estimated seconds remaining until cutoff
     

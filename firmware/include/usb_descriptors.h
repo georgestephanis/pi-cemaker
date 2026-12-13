@@ -31,7 +31,10 @@ typedef struct __attribute__((packed)) {
     uint8_t present_status;     // Bitfield (see UPS_STATUS_* above)
     uint8_t remaining_capacity; // 0 - 100 % (0x85, 0x66)
     uint16_t run_time_to_empty; // Seconds remaining (0x85, 0x68)
-    uint16_t voltage_mv;        // Battery pack voltage in mV (0x85, 0xBB)
+    uint16_t voltage_mv;        // Battery pack voltage in mV (0x84, 0x30)
+    uint8_t  percent_load;      // Estimated load, % of FULL_LOAD_MW (0x84, 0x35)
+    uint16_t battery_voltage_mv; // voltage_mv again, under BatterySystem: NUT's MGE subdriver only reads it there
+    uint16_t input_voltage_mv;  // USB-C input (VBUS) in mV, under PowerConverter.Input[1]
 } hid_ups_status_report_t;
 
 // UPS Feature Report (Static / Config values)

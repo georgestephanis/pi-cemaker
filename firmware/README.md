@@ -11,7 +11,7 @@ This directory contains the firmware for **Pi-cemaker** (RP2040 for `hw/`, STM32
 
 ## 🏗️ Architecture Overview
 
-- **One loop on both MCUs:** TinyUSB (`tud_task`), the CDC command line and the HID Power Device reports (`ACPresent`, `Charging`, `Discharging`, `RemainingCapacity`, `RunTimeToEmpty`, `Voltage`, `ShutdownImminent`) run alongside a 10 ms control tick. The tick polls the BQ25798 over I2C at 10 Hz (`src/bq25798.c`, shared by both boards) and runs the power state machine: a 45-second shutdown countdown, then HALTED with the 5 V rail left on; when mains returns it pulses the Pi's `PWR_BTN`. A 1 s hardware watchdog resets a hung loop.
+- **One loop on both MCUs:** TinyUSB (`tud_task`), the CDC command line and the HID Power Device reports (`ACPresent`, `Charging`, `Discharging`, `RemainingCapacity`, `RunTimeToEmpty`, `Voltage`, `PercentLoad`, input voltage, `ShutdownImminent`) run alongside a 10 ms control tick. The tick polls the BQ25798 over I2C at 10 Hz (`src/bq25798.c`, shared by both boards) and runs the power state machine: a 45-second shutdown countdown, then HALTED with the 5 V rail left on; when mains returns it pulses the Pi's `PWR_BTN`. A 1 s hardware watchdog resets a hung loop.
 - **Standards target:** USB-IF HID Power Device Class v1.0. Host recognition (`upower`, `NUT`, macOS, Windows) has not been tested, and the usage IDs need checking (#5).
 
 ---

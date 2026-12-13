@@ -106,7 +106,7 @@ void power_mgr_init(void) {
 
 static void rail_write(bool enable) {
     set_gpio_output(PIN_5V_EN, enable);
-    set_gpio_output(PIN_LED_PWR, enable);
+    set_gpio_output(PIN_LED_PWR, enable && !s_idle);
 }
 
 // Used by the state machine. Ignored while a manual cut is in force.
@@ -166,6 +166,12 @@ uint32_t power_mgr_get_countdown_remaining_ms(void) {
 void power_mgr_tick(uint32_t delta_ms) {
     const telemetry_data_t* t = telemetry_get();
 
+    // 0. Idle: no input and nothing on the output, so the LEDs stay dark. Decided first, so no step lights
+    // them for part of a tick (that showed as a dim power LED). ponytail: the 5 V buck and the charger's
+    // ADC stay on; cut them if idle draw matters.
+    s_wake_ms = s_wake_ms > delta_ms ? s_wake_ms - delta_ms : 0;
+    s_idle = !t->ac_present && !output_attached() && !s_wake_ms;
+
     // 1. Handle Pi 5 Power Button pulse timeout
     if (s_pwr_btn_pulse_timer_ms > 0) {
         if (delta_ms >= s_pwr_btn_pulse_timer_ms) {
@@ -182,7 +188,7 @@ void power_mgr_tick(uint32_t delta_ms) {
     if (user_btn_down()) {
         if (s_user_btn_ms < USER_BTN_DEBOUNCE_MS && s_user_btn_ms + delta_ms >= USER_BTN_DEBOUNCE_MS) {
             power_mgr_pulse_pi_power_button();
-            s_wake_ms = IDLE_WAKE_MS;
+            s_wake_ms = IDLE_WAKE_MS; s_idle = false;
         }
         s_user_btn_ms = s_user_btn_ms + delta_ms < USER_BTN_DEBOUNCE_MS ? s_user_btn_ms + delta_ms : USER_BTN_DEBOUNCE_MS;
     } else {
@@ -252,7 +258,11 @@ void power_mgr_tick(uint32_t delta_ms) {
     }
 
     // 4. Update status LEDs according to state
-    {
+    if (s_idle) {
+        set_gpio_output(PIN_LED_PWR, 0);
+        set_gpio_output(PIN_LED_BAT, 0);
+        set_gpio_output(PIN_LED_FAULT, 0);
+    } else {
         if (s_pwr_state == PWR_STATE_MAINS_CHARGING) {
             set_gpio_output(PIN_LED_BAT, s_led_toggle); // Slow blink
             set_gpio_output(PIN_LED_FAULT, 0);
@@ -267,15 +277,5 @@ void power_mgr_tick(uint32_t delta_ms) {
         } else if (s_pwr_state == PWR_STATE_HALTED) {
             set_gpio_output(PIN_LED_FAULT, 1); // Solid: Pi halted, waiting for mains
         }
-    }
-
-    // 5. Idle: no input and nothing on the output. LEDs off (rail_set and step 4 relight them on the next
-    // tick after that changes). ponytail: the 5 V buck and the charger's ADC stay on; cut them if idle draw matters.
-    s_wake_ms = s_wake_ms > delta_ms ? s_wake_ms - delta_ms : 0;
-    s_idle = !t->ac_present && !output_attached() && !s_wake_ms;
-    if (s_idle) {
-        set_gpio_output(PIN_LED_PWR, 0);
-        set_gpio_output(PIN_LED_BAT, 0);
-        set_gpio_output(PIN_LED_FAULT, 0);
     }
 }

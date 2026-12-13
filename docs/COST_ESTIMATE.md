@@ -3,6 +3,7 @@
 Rough numbers for the generated boards: [`hw/`](../hw/DESIGN.md) (RP2040), [`hw-v2/`](../hw-v2/DESIGN.md) (STM32G0B1) and, [at the end](#hw-mod-hand-solderable-module-kit), the hand-solderable [`hw-mod/`](../hw-mod/DESIGN.md).
 The line items come from each board's BOM CSV. Prices are typical LCSC / DigiKey list prices from mid-2026, in USD.
 They don't include import duties, tariffs or sales tax, which can add a lot for US orders.
+For hw-v3 at volume (100/1k/5k), landed cost and retail pricing, see [PRICING.md](PRICING.md).
 Get a real quote before ordering.
 
 ## Board fabrication (both boards)

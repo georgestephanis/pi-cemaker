@@ -101,15 +101,16 @@ BTN to GND does the same as SW1.
 - **One cable, J2 to the Pi's USB-C power port.** It carries 5.14 V and the USB data link.
 - **USB current limit:** until the USB PD source firmware is written, the Pi sees a plain 5 V supply and limits its
   own USB ports to 600 mA in total. The Pi itself still boots and runs normally.
-- **Host mode** *(untested)*: the Pi's USB-C power port isn't a USB host by default, and the Pi must be the host
-  to see the UPS. The exact `config.txt` setting for the Pi 5 hasn't been confirmed yet.
+- **Host mode:** the Pi's USB-C power port isn't a USB host by default, and the Pi must be the host to see the UPS.
+  Add `dtoverlay=dwc2,dr_mode=host` to `config.txt` and reboot. Tested on a Pi 5 running Home Assistant OS.
+  Other boards: see [COMPATIBILITY.md](COMPATIBILITY.md).
 - **Power-button wake:** wire J3 to the Pi 5's power-button header. The UPS presses the Pi's power button when
   mains comes back after a low-battery shutdown.
 - **Recommended:** set `POWER_OFF_ON_HALT=1` in the Pi's bootloader configuration (`sudo rpi-eeprom-config --edit`).
   A halted Pi 5 otherwise keeps drawing 1.5–2 W from the battery *(untested)*.
 
-On Linux the UPS appears as a USB HID power device, so `upower` and NUT's `usbhid-ups` driver should read it with no
-extra software *(untested)*. See [USB_HID_UPS_SPEC.md](USB_HID_UPS_SPEC.md).
+On Linux the UPS appears as a USB HID power device. NUT's `usbhid-ups` driver reads it with no extra software
+(tested with the Home Assistant NUT add-on); `upower` should too *(untested)*. See [USB_HID_UPS_SPEC.md](USB_HID_UPS_SPEC.md).
 
 ## What happens during a power cut
 

@@ -85,8 +85,10 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     int32_t load_mw = ((int32_t)be16(adc) * t->v_bus_in_mv - (int32_t)t->current_bat_ma * t->v_bat_mv) / 1000;
     t->load_mw = load_mw < 0 ? 0 : load_mw > 65535 ? 65535 : (uint16_t)load_mw;
 
-    if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH, t->v_bat_mv); s_gauge_ok = true; }
+    // Charging to 4.10 V/cell stores about 93 % of the rated capacity: that is 100 % here.
+    if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH * 93 / 100, t->v_bat_mv); s_gauge_ok = true; }
     gauge_update(&s_gauge, t->current_bat_ma, t->v_bat_mv, dt_ms);
+    if ((st[1] >> 5) == 7) s_gauge.q = s_gauge.cap;   // charge done: full, whatever the count drifted to
     t->soc_pct = gauge_percent(&s_gauge);
     // On AC, the runtime is what the cell would give at this load, as if mains went now.
     uint32_t rt = gauge_runtime_s(&s_gauge, st[0] & 0x08 ? -(int32_t)(t->load_mw * 1000 / t->v_bat_mv) : t->current_bat_ma);

@@ -198,7 +198,7 @@ openocd -f interface/cmsis-dap.cfg -f target/stm32g0x.cfg -c "adapter speed 1000
 | Input (J1) | USB-C. 5 V today; 12 V requested once the PD sink firmware is written. |
 | Output (J2) | 5.14 V, up to 5 A from the buck converter. USB PD 5 V / 5 A to the Pi is planned, not written. |
 | Battery | 2S Li-ion (two 18650 cells or a 2S pack), 7.2–7.4 V nominal. |
-| Charging | 8.2 V (4.1 V a cell), 1 A. Input current limited to 3 A. Full reads about 93 %. |
+| Charging | 8.2 V (4.1 V a cell), 1 A. Input current limited to 3 A. |
 | Switch-over | None: the battery and the charger feed the same rail, so there's no gap. |
 | Low battery warning / shutdown | About 20 % / 5 %, from the firmware's charge estimate. |
 | Protection | Charger limits and a board-temperature sensor. No on-board BMS, no balancing, no reverse-polarity protection. |

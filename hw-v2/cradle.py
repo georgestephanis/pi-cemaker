@@ -2,8 +2,10 @@
 """Printed 18650 cradle for BT1/BT2 on the back of pi-ups-v2: writes pi-ups-v2-18650-cradle.step. No dependencies.
 
 One part per cell, the same part for both (BT2 is BT1 turned 180°). It sits on the back of the board between the
-holder's end pads. Solder a spring clip to each pad (BT1/BT2 pads 1 and 2); the clips hold the cell lengthwise and
-the cradle holds it sideways, with a light snap at the top edges.
+holder's end pads. Each end wall takes a snap-on AA leaf-spring contact, pushed down over the wall into the notch
+at its top; a short wire from the contact's back leg to the pad just outside the wall (BT1/BT2 pads 1 and 2) makes
+the connection. The contacts hold the cell lengthwise and the trough holds it sideways, with a light snap at the
+top edges.
 Fixing: two M3 self-tapping screws from the front through the holder's 3.45 mm holes into the blind pilots.
 Frame: x along the cell and y as on the board, mm from the holder centre; z away from the board. Print as modelled,
 base on the bed.
@@ -15,7 +17,13 @@ R = 9.6              # trough radius: 18650s are 18.3-18.9 mm, protected ones at
 BASE = 2.0           # plastic under the cell
 CZ = BASE + R        # cell axis height above the board: clips must touch the cell ends here
 LIP = 2.5            # walls rise this far above the axis; opening 18.5 mm, so the cell clicks in
-HW, HL = 11.0, 35.5  # half width (cells are 23 mm apart) and half length (pads start at 35.94)
+HW = 11.0            # half width: cells are 23 mm apart
+HL = 34.5            # half length inside the end walls: 69 mm, a 65 mm cell plus 2 mm of spring each end
+WT = 1.2             # end wall thickness = the gap of the snap-on contact; measure yours. Pads start at 35.94
+CW, CH = 10.0, 11.0  # contact width and height, measure yours: CH is from the fold over the wall to the bottom
+NOTCH = 1.0          # notch at the wall top that locates the contact sideways, CW + 0.3 mm wide
+TOP = CZ + CH / 2 + NOTCH   # wall height: puts the contact's centre on the cell axis
+HO = HL + WT
 HOLES = [(-27.62, -8.0), (27.62, 8.0)]   # holder's 3.45 mm holes, from pcbnew, same for BT1 and BT2
 PILOT, DEPTH = 2.5, 4.0                  # M3 self-tap; the trough floor is 4.8 mm up at |y| = 6.75
 
@@ -30,16 +38,30 @@ def profile():
     return [(-HW, 0), (HW, 0), (HW, top)] + arc + [(-HW, top)]
 
 
+def wall():
+    """(y, z) outline of an end wall, counter-clockwise, with the contact notch at the top."""
+    n = (CW + 0.3) / 2
+    return [(-HW, 0), (HW, 0), (HW, TOP), (n, TOP), (n, TOP - NOTCH), (-n, TOP - NOTCH), (-n, TOP), (-HW, TOP)]
+
+
 def faces():
     """[(outward normal, [outer loop, *holes])], loops as 3D points."""
-    P = profile(); out = []
-    for i, (a, b) in enumerate(zip(P, P[1:] + P[:1])):
-        loops = [[(-HL, *a), (HL, *a), (HL, *b), (-HL, *b)]]
-        if i == 0: loops += [[(x + sx * PILOT / 2, y + sy * PILOT / 2, 0) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                             for x, y in HOLES]
-        out.append(((0, b[1] - a[1], a[0] - b[0]), loops))
-    for x in (-HL, HL):
-        out.append(((x, 0, 0), [[(x, y, z) for y, z in P]]))
+    P, Q = profile(), wall(); out = []
+    def extrude(poly, spans):   # faces along x for each edge but the base and the two sides (shared below)
+        for a, b in list(zip(poly, poly[1:] + poly[:1]))[2:-1]:
+            for x0, x1 in spans:
+                out.append(((0, b[1] - a[1], a[0] - b[0]), [[(x0, *a), (x1, *a), (x1, *b), (x0, *b)]]))
+    extrude(P, [(-HL, HL)])
+    extrude(Q, [(-HO, -HL), (HL, HO)])
+    top = P[2][1]
+    out.append(((0, 0, -1), [[(-HO, -HW, 0), (HO, -HW, 0), (HO, HW, 0), (-HO, HW, 0)]] +
+                [[(x + sx * PILOT / 2, y + sy * PILOT / 2, 0) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, y in HOLES]))
+    for y in (-HW, HW):
+        out.append(((0, y, 0), [[(x, y, z) for x, z in [(-HO, 0), (HO, 0), (HO, TOP), (HL, TOP), (HL, top), (-HL, top), (-HL, TOP), (-HO, TOP)]]]))
+    for x in (-HO, HO):
+        out.append(((x, 0, 0), [[(x, y, z) for y, z in Q]]))
+    for x in (-HL, HL):   # inner wall faces: the wall outline above the trough
+        out.append(((-x, 0, 0), [[(x, y, z) for y, z in Q[2:] + P[2:][::-1]]]))
     for x, y in HOLES:   # pilot walls and roof; normals point into the hole
         c = [(x + sx * PILOT / 2, y + sy * PILOT / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         for a, b in zip(c, c[1:] + c[:1]):
@@ -108,6 +130,7 @@ if __name__ == "__main__":
     arc = profile()[3:-1]   # trough never smaller than R: every facet midpoint is outside the circle
     assert min(math.hypot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - CZ) for a, b in zip(arc, arc[1:])) >= R - 1e-9
     assert BASE + R - math.sqrt(R * R - (8 - PILOT / 2) ** 2) > DEPTH + 0.5     # pilots stay blind
+    assert TOP - NOTCH > profile()[2][1] and CW + 0.3 < 2 * HW                  # notch clears the lips
     name = "pi-ups-v2-18650-cradle"
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".step"), "w").write(step(name, faces()))
-    print(f"wrote {name}.step: cell axis {CZ} mm above the board, {2 * HL} x {2 * HW} x {profile()[2][1]:.1f} mm")
+    print(f"wrote {name}.step: cell axis {CZ} mm above the board, {2 * HO:.1f} x {2 * HW} x {TOP:.1f} mm, {2 * HL} mm between the walls")

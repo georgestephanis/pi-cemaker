@@ -130,10 +130,15 @@ The board is still 100 × 58 mm and 2-layer, so it fits the 100 × 100 mm budget
 
 ## 18650 cradle
 
-`cradle.py` writes `pi-ups-v2-18650-cradle.step`, a printed trough for one cell (71 × 22 × 14.1 mm).
+`cradle.py` writes `pi-ups-v2-18650-cradle.step`, a printed trough for one cell (71.4 × 22 × 18.1 mm).
 Print two, base down. Each mounts on the back over BT1 or BT2 with M3 self-tapping screws driven from
-the front through the 3.45 mm holes. The cell axis sits 11.6 mm above the board, so pick spring clips,
-soldered to the holder pads, whose contact lands at that height.
+the front through the 3.45 mm holes. The cell axis sits 11.6 mm above the board.
+
+Each end wall takes a snap-on AA leaf-spring contact (the kind that clips over a battery-box wall). Push it
+down over the wall into the notch at the top, then run a short wire from its back leg to the BT pad just
+outside the wall. The walls are 69 mm apart: a 65 mm cell plus about 2 mm of spring at each end. Set `WT`
+to your contacts' gap and `CW`/`CH` to their width and height (defaults 1.2, 10 and 11 mm), then rerun
+`cradle.py`.
 
 ## Next revision
 

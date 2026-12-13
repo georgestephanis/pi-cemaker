@@ -45,7 +45,7 @@ When creating a simplified 2S 18650 UPS, there are two primary circuit topologie
 ### Battery Specifications
 - **Chemistry:** Lithium-ion (NMC / INR).
 - **Nominal Voltage:** 7.4V (3.7V per cell).
-- **Full Charge Voltage:** 8.4V (4.20V per cell).
+- **Full Charge Voltage:** 8.2V (4.10V per cell; 8.4V is the cell maximum).
 - **Discharge Cutoff:** 6.0V (3.0V per cell) to ensure cell longevity.
 - **Form Factor:** Standard 18650 cells (65mm length × 18mm diameter).
 - **Holders:** Through-hole or heavy-duty surface mount battery clips:

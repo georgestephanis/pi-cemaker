@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 // Battery limits for 2S Li-ion
-#define BATTERY_MAX_MV          8400 // 4.20V per cell
+#define BATTERY_MAX_MV          8200 // 4.10V per cell (charger VREG)
 #define BATTERY_NOMINAL_MV      7400 // 3.70V per cell
 #define BATTERY_WARN_MV         6800 // ~3.40V per cell (~20% SoC)
 #define BATTERY_CRITICAL_MV     6200 // ~3.10V per cell (~5% SoC, initiates shutdown)

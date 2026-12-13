@@ -46,8 +46,8 @@ void bq25798_init(void) {
     // D+/D- float on the board, so input-source detection would guess the limit. Turn it off and set it ourselves.
     if (board_i2c_read(BQ, 0x11, &r, 1)) board_i2c_write(BQ, 0x11, r & ~0x40);  // AUTO_INDET_EN off
     // Charge setup for the 2S 3000 mAh pack. 16-bit registers, high byte first, 10 mV / 10 mA per bit.
-    board_i2c_write(BQ, 0x01, 0x03); board_i2c_write(BQ, 0x02, 0x48);           // VREG  8400 mV
-    board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x96);           // ICHG  1500 mA (0.5C)
+    board_i2c_write(BQ, 0x01, 0x03); board_i2c_write(BQ, 0x02, 0x34);           // VREG  8200 mV: 4.10 V/cell, slower ageing
+    board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x64);           // ICHG  1000 mA: less heat near the cells
     board_i2c_write(BQ, 0x06, 0x01); board_i2c_write(BQ, 0x07, 0x2C);           // IINDPM 3000 mA
     s_iindpm = 3000;
     // ponytail: EN_EXTILIM stays on, so the ILIM_HIZ resistor still caps IINDPM above what PD asks for.
@@ -85,8 +85,10 @@ void bq25798_poll(telemetry_data_t *t, uint32_t dt_ms) {
     int32_t load_mw = ((int32_t)be16(adc) * t->v_bus_in_mv - (int32_t)t->current_bat_ma * t->v_bat_mv) / 1000;
     t->load_mw = load_mw < 0 ? 0 : load_mw > 65535 ? 65535 : (uint16_t)load_mw;
 
-    if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH, t->v_bat_mv); s_gauge_ok = true; }
+    // Charging to 4.10 V/cell stores about 93 % of the rated capacity: that is 100 % here.
+    if (!s_gauge_ok) { gauge_init(&s_gauge, BATTERY_DESIGN_CAP_MAH * 93 / 100, t->v_bat_mv); s_gauge_ok = true; }
     gauge_update(&s_gauge, t->current_bat_ma, t->v_bat_mv, dt_ms);
+    if ((st[1] >> 5) == 7) s_gauge.q = s_gauge.cap;   // charge done: full, whatever the count drifted to
     t->soc_pct = gauge_percent(&s_gauge);
     // On AC, the runtime is what the cell would give at this load, as if mains went now.
     uint32_t rt = gauge_runtime_s(&s_gauge, st[0] & 0x08 ? -(int32_t)(t->load_mw * 1000 / t->v_bat_mv) : t->current_bat_ma);

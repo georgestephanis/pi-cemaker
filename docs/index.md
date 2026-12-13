@@ -52,7 +52,7 @@ You need:
 
 - **Fit one battery source only:** the holders or J4, never both.
 - **Holders:** use two *protected* 18650 cells (with a protection circuit inside the cell) of the same make, model and
-  batch, at the same charge. The board has no BMS and no cell balancing. It charges the pair to 8.4 V in total, so
+  batch, at the same charge. The board has no BMS and no cell balancing. It charges the pair to 8.2 V in total (4.1 V a cell, for longer cell life), so
   mismatched cells drift apart.
 - **Check the orientation.** A cell in backwards shorts the other cell. The holders have no reverse-polarity protection.
 - **J4 pack:** use a 2S pack with its own BMS. Check the polarity with a meter before you plug it in: pin 1 is GND
@@ -198,7 +198,7 @@ openocd -f interface/cmsis-dap.cfg -f target/stm32g0x.cfg -c "adapter speed 1000
 | Input (J1) | USB-C. 5 V today; 12 V requested once the PD sink firmware is written. |
 | Output (J2) | 5.14 V, up to 5 A from the buck converter. USB PD 5 V / 5 A to the Pi is planned, not written. |
 | Battery | 2S Li-ion (two 18650 cells or a 2S pack), 7.2–7.4 V nominal. |
-| Charging | 8.4 V, 1.5 A. Input current limited to 3 A. |
+| Charging | 8.2 V (4.1 V a cell), 1 A. Input current limited to 3 A. |
 | Switch-over | None: the battery and the charger feed the same rail, so there's no gap. |
 | Low battery warning / shutdown | About 20 % / 5 %, from the firmware's charge estimate. |
 | Protection | Charger limits and a board-temperature sensor. No on-board BMS, no balancing, no reverse-polarity protection. |

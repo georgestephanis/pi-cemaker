@@ -151,6 +151,7 @@ void board_watchdog_start(void) {
 }
 
 void board_watchdog_kick(void) { IWDG->KR = 0xAAAA; }
+void board_sleep(void) { __WFI(); }
 
 // Jump to the ROM bootloader (USB DFU) at 0x1FFF0000. (verify on hardware)
 void board_enter_dfu(void) {

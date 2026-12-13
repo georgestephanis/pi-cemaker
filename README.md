@@ -102,7 +102,7 @@ Design documentation lives in [`docs/`](docs):
 |---|---|---|
 | **Input Power** | USB-C PD (9V, 12V, 15V, 20V) | Negotiated via HUSB238 or integrated PD PHY |
 | **Output Power** | 5.14 V; 3 A on `hw/`, 5 A on `hw-v2/` and `hw-v3/` | 5 A needs a 5 A e-marked cable (PD source untested) |
-| **Battery Configuration** | 2S1P (2× 18650 Li-ion cells) | 7.2V–7.4V nominal, 8.4V max charge, 6.0V cutoff |
+| **Battery Configuration** | 2S1P (2× 18650 Li-ion cells) | 7.2V–7.4V nominal, 8.2V charge (4.1V/cell), 6.0V cutoff |
 | **Switchover Time** | 0 ms (seamless) | Ideal diode / power-path topology |
 | **Runtime** | ~1.5 to 3.5 hours | Based on typical Pi 5 loads (5–12W) with 3000mAh cells |
 | **Microcontroller** | Raspberry Pi RP2040 (`hw/`) or STM32G0B1 (`hw-v2/`) | Native USB on both |

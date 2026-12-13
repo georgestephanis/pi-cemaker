@@ -7,9 +7,10 @@
 #define GAUGE_REST_MA   30          // |IBAT| below this counts as resting
 #define GAUGE_REST_MS   (20u * 60u * 1000u)   // rest this long before the OCV is trusted
 
-// Rested OCV per cell at 0, 10, ... 100 %. Generic NMC 18650 curve (verify against the chosen cell).
+// Rested OCV per cell at 0, 10, ... 100 %. Generic NMC 18650 curve (verify against the chosen cell),
+// rescaled so 100 % is 4.10 V, the charger's VREG: that holds about 93 % of what a 4.20 V charge would.
 // 0 % is 3.30 V, which matches the firmware's shutdown point in hw/DESIGN.md.
-static const uint16_t GAUGE_OCV_MV[11] = {3300, 3490, 3580, 3640, 3690, 3740, 3800, 3870, 3950, 4060, 4180};
+static const uint16_t GAUGE_OCV_MV[11] = {3300, 3477, 3568, 3628, 3677, 3723, 3776, 3837, 3907, 3994, 4100};
 
 typedef struct {
     int64_t q;          // charge left above 0 %, mA·ms (exact: no rounding per update)

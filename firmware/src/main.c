@@ -104,6 +104,7 @@ int main(void) {
 #elif defined(BOARD_STM32) && BOARD_STM32
         pd_poll();
         board_watchdog_kick();
+        if (power_mgr_idle()) board_sleep();
 #endif
     }
 

@@ -47,7 +47,7 @@ void bq25798_init(void) {
     if (board_i2c_read(BQ, 0x11, &r, 1)) board_i2c_write(BQ, 0x11, r & ~0x40);  // AUTO_INDET_EN off
     // Charge setup for the 2S 3000 mAh pack. 16-bit registers, high byte first, 10 mV / 10 mA per bit.
     board_i2c_write(BQ, 0x01, 0x03); board_i2c_write(BQ, 0x02, 0x34);           // VREG  8200 mV: 4.10 V/cell, slower ageing
-    board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x96);           // ICHG  1500 mA (0.5C)
+    board_i2c_write(BQ, 0x03, 0x00); board_i2c_write(BQ, 0x04, 0x64);           // ICHG  1000 mA: less heat near the cells
     board_i2c_write(BQ, 0x06, 0x01); board_i2c_write(BQ, 0x07, 0x2C);           // IINDPM 3000 mA
     s_iindpm = 3000;
     // ponytail: EN_EXTILIM stays on, so the ILIM_HIZ resistor still caps IINDPM above what PD asks for.

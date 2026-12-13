@@ -170,6 +170,8 @@ Done:
 
 To do:
 - Balance the cells across `CELL_MID`, or at least let the MCU read it.
+- Keep the charger's heat off the cells: put U2 and its inductor at the far end of the board from the cell
+  holders, with a slot (and a wall in the case) between them. A heatsink on U2 would only soak up some of it.
 - Ship mode, so an idle board stops draining the cells. Today, with no input and no Pi, SYS still feeds the LDO,
   the MCU and the buck (PR #76 only turns off the LEDs and idles the MCU). The BQ25798 can cut the battery, but
   only through an external ship FET on SDRV: without one, SDRV_CTRL changes nothing on the battery path

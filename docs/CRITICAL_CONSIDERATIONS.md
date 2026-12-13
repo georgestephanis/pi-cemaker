@@ -44,8 +44,16 @@ The Raspberry Pi 5 includes a dedicated 2-pin JST-SH power button header (adjace
 The USB-C power port on the Raspberry Pi 5 is wired to an internal Synopsys DWC2 USB controller. By default in standard Raspberry Pi OS, this port does not run in USB Host mode.
 
 ### Configuration Requirement
-> [!WARNING]
-> Unverified and under review (issue #6). `otg_mode=1` is older Pi 4-era guidance. Raspberry Pi's current OTG whitepaper uses the dwc2 overlay (`dtoverlay=dwc2,dr_mode=...`), and the Pi 5 has no OTG_ID line, so the role must be forced. Here the Pi must be the **host** (the UPS is the USB device). Confirm the exact host-mode syntax on a real Pi 5 before documenting it for users. This also means the single-cable path is **not** zero-config; the auxiliary cable (J3) into a USB-A host port is.
+Add this line to `config.txt` and reboot:
+
+```
+dtoverlay=dwc2,dr_mode=host
+```
+
+Tested on a Pi 5 running Home Assistant OS: the UPS enumerates and NUT's `usbhid-ups` reads it (issue #6). `otg_mode=1`
+is older Pi 4-era guidance; the Pi 5 has no OTG_ID line, so the role has to be forced with the overlay. The single-cable
+path is therefore **not** zero-config. A second cable into a USB-A host port is. Other boards: see
+[COMPATIBILITY.md](COMPATIBILITY.md).
 
 ### Hardware Fallback / Alternative Host Link
 Not all users want to edit `config.txt` (or they may be running specialized appliances like LibreELEC or bare-metal hypervisors).

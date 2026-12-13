@@ -35,7 +35,7 @@ In a laptop or cyberdeck the battery is the main supply and mains is the excepti
 
 | Board | Fit for a deck | Notes |
 |---|---|---|
-| [`hw/`](../hw/DESIGN.md) | Best fit | One USB-C cable from J2 to the Pi carries 5.1 V and the USB data. The board is 100 × 58 mm. On a Pi 5 that port is a device port: add `dtoverlay=dwc2,dr_mode=host` (see [`hw/DESIGN.md`](../hw/DESIGN.md#data-link-on-the-pi)), or run data from a USB-A port instead. |
+| [`hw/`](../hw/DESIGN.md) | Best fit | One USB-C cable from J2 to the Pi carries 5.1 V and the USB data. The board is 100 × 58 mm. On a Pi 5 that port is a device port: add `dtoverlay=dwc2,dr_mode=host` (see [`hw/DESIGN.md`](../hw/DESIGN.md#data-link-on-the-pi)), or run data from a USB-A port instead. Other hosts: [COMPATIBILITY.md](COMPATIBILITY.md). |
 | [`hw-v2/`](../hw-v2/DESIGN.md) | Same, plus 5 A later | Adds a USB PD source so a Pi 5 can get its 5 V / 5 A mode. The PD policy isn't written yet. |
 | [`hw-mod/`](../hw-mod/DESIGN.md) | Easiest to build | Hand-soldered modules. 5 V goes to the GPIO 5V pins on a screw terminal, and data goes from the Pico's micro-USB to a Pi USB-A port, so no overlay is needed. The board is larger (110 × 64 mm pro, 100 × 64 mm budget). The budget variant's INA226 firmware isn't written yet. |
 

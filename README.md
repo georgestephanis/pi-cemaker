@@ -93,6 +93,8 @@ Design documentation lives in [`docs/`](docs):
 5. [**Critical Considerations & Edge Cases (`docs/CRITICAL_CONSIDERATIONS.md`)**](docs/CRITICAL_CONSIDERATIONS.md) — The "zombie halt" and power-button wake, RPi 5 `config.txt` requirements, reverse-polarity protection, 2S balancing, and dormant deep sleep.
 6. [**Use Cases (`docs/USE_CASES.md`)**](docs/USE_CASES.md) — As a UPS, and as the power board for a Pi laptop or cyberdeck: battery and charging state over USB instead of GPIO.
 7. [**Cost Estimate (`docs/COST_ESTIMATE.md`)**](docs/COST_ESTIMATE.md) — Rough fabrication, assembly and component costs for `hw/`, `hw-v2/` and both `hw-mod/` variants, at 5 and 100 boards.
+8. [**Compatibility (`docs/COMPATIBILITY.md`)**](docs/COMPATIBILITY.md) — Which Pis, SBCs, ESP32 boards, phones and operating systems can read the UPS over USB.
+9. [**Pricing (`docs/PRICING.md`)**](docs/PRICING.md) — hw-v3 cost at 100/1k/5k, landed cost, competitors, and Kickstarter vs Crowd Supply vs Adafruit.
 
 ---
 

@@ -216,6 +216,9 @@ static void j2_poll(uint32_t now) {
     }
 }
 
+// A sink (the Pi) is on J2.
+bool pd_out_attached(void) { return j2_state != DETACHED; }
+
 // Main loop. J1: aim the PHY at whichever CC sees the source's Rp; Rp gone drops the contract.
 void pd_poll(void) {
     uint32_t sr = UCPD1->SR;

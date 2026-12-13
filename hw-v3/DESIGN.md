@@ -170,6 +170,27 @@ Done:
 
 To do:
 - Balance the cells across `CELL_MID`, or at least let the MCU read it.
+- Keep the charger's heat off the cells: put U2 and its inductor at the far end of the board from the cell
+  holders, with a slot (and a wall in the case) between them. A heatsink on U2 would only soak up some of it.
+- Ship mode, so an idle board stops draining the cells. Today, with no input and no Pi, SYS still feeds the LDO,
+  the MCU and the buck (PR #76 only turns off the LEDs and idles the MCU). The BQ25798 can cut the battery, but
+  only through an external ship FET on SDRV: without one, SDRV_CTRL changes nothing on the battery path
+  (datasheet 7.3.12). The plan:
+  - Hardware: an N-FET between `BAT` and U2's BAT pins, gate on SDRV, in place of C29. Follow datasheet
+    Figure 7-15 for its orientation and for which side BATP senses **(verify)**. It carries the whole battery
+    current (~4.5 A at 6 V for a Pi 5 drawing 25 W), so pick a few-mΩ part like Q4/Q5. Put it on the U2 side of
+    J4 and JP1 so both battery paths are cut.
+  - Firmware: after N minutes idle (no J1 input, nothing on J2), and on a new CLI `ship` command, write
+    REG0x11 SDRV_CTRL = 01 (shutdown mode). The ship FET opens, SYS collapses, and the MCU goes with it.
+    Plugging in J1 wakes the charger, closes the FET and boots the board. Shutdown mode draws 0.5 µA typ
+    (`ISD_BAT`), against 17 µA for the charger alone in battery-only mode, plus the LDO, MCU and buck.
+    Only do this on boards with the FET: on v2 and early v3 it would shut the charger off without
+    removing the load.
+  - Wake on SW1 too, if wanted: use ship mode (SDRV_CTRL = 10, 11 µA typ) and wire QON to SW1 through a
+    diode, so a press pulls QON low without back-driving PB10. Hold time is `tSM_EXIT`: 1 s, or 15 ms with
+    `WKUP_DLY`. Make sure that press doesn't also trip the SW1-at-boot DFU check. ponytail: J1-only wake to
+    start; QON stays open.
+  - SoC: the MCU loses its gauge state, so it restarts from the voltage curve, as it does after a reset.
 
 The outline, mounting holes, USB-C x positions, LEDs, SW1 and J4 stay where v2 has them, so cases and cradles
 carry over. Only the USB-C depth changes (the 1 mm above).

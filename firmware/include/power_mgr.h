@@ -30,6 +30,7 @@ extern "C" {
 #define SHUTDOWN_GRACE_PERIOD_MS 45000 // time allowed for Linux to halt after ShutdownImminent
 #define PWR_BTN_PULSE_MS         500   // 500 ms button press pulse for Pi 5 power button
 #define USER_BTN_DEBOUNCE_MS     50    // SW1 must be held this long to count as a press
+#define IDLE_WAKE_MS             10000 // a press of SW1 shows the LEDs this long while idle
 
 // Power state machine states
 typedef enum {
@@ -56,6 +57,8 @@ void power_mgr_pulse_pi_power_button(void);
 void power_mgr_request_clean_shutdown(void);
 bool power_mgr_pi_button_pressed(void);      // a PWR_BTN pulse is in progress
 void power_mgr_sim_user_button(bool down);   // host tests: SW1 level
+bool power_mgr_idle(void);                   // no input, nothing on the output: LEDs off, MCU may sleep
+void power_mgr_sim_output(bool attached);    // host tests: a sink on the output
 
 #ifdef __cplusplus
 }

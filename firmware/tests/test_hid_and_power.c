@@ -198,6 +198,29 @@ void test_user_button(void) {
     power_mgr_sim_user_button(false);
 }
 
+void test_idle(void) {
+    printf("\n=== Test 8: idle with no input and nothing on the output ===\n");
+    power_mgr_init();
+    telemetry_sim_enable(true);
+    telemetry_sim_set_ac(false);
+    power_mgr_tick(IDLE_WAKE_MS);  // let any earlier SW1 wake run out
+    TEST_ASSERT(!power_mgr_idle(), "Pi on the output: not idle");
+    power_mgr_sim_output(false);
+    power_mgr_tick(10);
+    TEST_ASSERT(power_mgr_idle(), "No input, no Pi: idle");
+    power_mgr_sim_user_button(true);
+    power_mgr_tick(50);
+    power_mgr_sim_user_button(false);
+    TEST_ASSERT(!power_mgr_idle(), "SW1 wakes the LEDs");
+    power_mgr_tick(IDLE_WAKE_MS);
+    TEST_ASSERT(power_mgr_idle(), "...for IDLE_WAKE_MS");
+    telemetry_sim_set_ac(true);
+    power_mgr_tick(10);
+    TEST_ASSERT(!power_mgr_idle(), "Input back: not idle");
+    power_mgr_sim_output(true);
+    telemetry_sim_enable(false);
+}
+
 int main(void) {
     printf("====================================================\n");
     printf("  Running Pi-cemaker Firmware & HID Test Suite      \n");
@@ -209,6 +232,7 @@ int main(void) {
     test_manual_override();
     test_mains_returns_during_countdown();
     test_user_button();
+    test_idle();
 
     printf("\n----------------------------------------------------\n");
     printf("Test Results: %d / %d tests passed (%.1f%%)\n",
